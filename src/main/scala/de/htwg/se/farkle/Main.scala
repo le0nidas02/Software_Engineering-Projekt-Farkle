@@ -6,6 +6,7 @@ import de.htwg.se.farkle.aview.TUI
 import de.htwg.se.farkle.aview.gui.FarkleGUI
 import scala.swing.Swing
 
+// MVC Observer State Strategy Command
 object Main {
   def main(args: Array[String]): Unit = {
     println("Starte Kingdom Come: Farkle...")
