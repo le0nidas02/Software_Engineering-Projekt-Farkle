@@ -31,7 +31,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   scoreLabel.font = new Font("Arial", 0, 14)
   scoreLabel.foreground = Color.DARK_GRAY
 
-  // NEU: Das Info-Label für Hot Dice und Fehlermeldungen!
+  // Hot dice und 
   val infoLabel = new Label(" ")
   infoLabel.font = new Font("Arial", 1, 14)
   
@@ -57,7 +57,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
       controller.keep(dicePanel.selectedIndices.toList.sorted)
       // Wenn der Score sich nicht verändert hat, hat das Backend den Zug blockiert!
       if (controller.game.turnScore == oldScore && dicePanel.selectedIndices.nonEmpty) {
-        infoLabel.text = "❌ Ungültige Auswahl! Nur Würfel mit Punkten sind erlaubt."
+        infoLabel.text = " Ungültige Auswahl! Nur Würfel mit Punkten sind erlaubt."
         infoLabel.foreground = Color.RED
       }
     case ButtonClicked(`bankButton`) => 
@@ -94,12 +94,12 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     val p1Score = game.players(0).score
     val p2Score = game.players(1).score
     
-    turnLabel.text = s"👑 Am Zug: ${game.currentPlayer.name}"
-    scoreLabel.text = s"🔥 Turn Score: ${game.turnScore}   |   💰 Total: ${game.players(0).name} [ $p1Score ] vs ${game.players(1).name} [ $p2Score ]"
+    turnLabel.text = s" Am Zug: ${game.currentPlayer.name}"
+    scoreLabel.text = s" Turn Score: ${game.turnScore}   |    Total: ${game.players(0).name} [ $p1Score ] vs ${game.players(1).name} [ $p2Score ]"
     
     // NEU: Hot Dice erkennen und dem Spieler mitteilen
     if (game.dice.isEmpty && game.turnScore > 0) {
-      infoLabel.text = "🔥 HOT DICE! Du hast alle Würfel abgeräumt. Würfle neu!"
+      infoLabel.text = " HOT DICE! Du hast alle Würfel abgeräumt. Würfle neu!"
       infoLabel.foreground = new Color(220, 100, 0)
     } else {
       infoLabel.text = " "

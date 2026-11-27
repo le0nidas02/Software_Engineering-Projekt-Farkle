@@ -17,4 +17,4 @@ case class Field(dice: List[Dice]) {
 }
 
 
-// Nur dafür da Ausgabe auf Konsole nicht mehr untereinander, sondern nebeneinander auszugeben
+// Nur dafür da die Ausgabe auf Konsole nicht mehr untereinander, sondern nebeneinander auszugeben

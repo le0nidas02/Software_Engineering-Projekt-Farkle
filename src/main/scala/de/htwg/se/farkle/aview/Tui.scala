@@ -13,7 +13,7 @@ class TUI(controller: Controller) extends Observer {
     while (continue) {
       val input = scala.io.StdIn.readLine("Befehl: ")
       if (input == null) {
-        continue = false // EOF sauber abfangen
+        continue = false // EOF abfangen
       } else {
         continue = processInputLine(input)
       }
@@ -38,7 +38,7 @@ class TUI(controller: Controller) extends Observer {
       case cmd if cmd.startsWith("k ") =>
         val args = cmd.stripPrefix("k ").trim.split(" ").toList
         
-        // HIER IST DIE TRY-MONADE (Task 8 erfüllt!)
+        // Try Monade: (Task 8 erfüllt!)
         val tryIndices = Try(args.map(_.toInt))
         tryIndices match {
           case Success(indices) => controller.keep(indices)
@@ -52,6 +52,6 @@ class TUI(controller: Controller) extends Observer {
   }
 
   override def update(): Unit = {
-    // Deine Print-Logik für das Spielfeld...
+    
   }
 }
