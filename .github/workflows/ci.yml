@@ -27,7 +27,7 @@ jobs:
     - name: Run Tests and Coverage
       env:
         COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: sbt clean coverage test coverageReport coveralls
+      run: xvfb-run -a sbt clean coverage test coverageReport coveralls
       
     - name: Run Mutation Testing (Stryker4s)
-      run: sbt stryker
+      run: xvfb-run -a sbt stryker
