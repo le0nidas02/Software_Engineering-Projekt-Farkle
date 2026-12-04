@@ -16,5 +16,12 @@ class PlayerSpec extends AnyWordSpec {
       updatedPlayer.score should be(1000)
       player.score should be(0) // Der alte Spieler bleibt unverändert (Immutable!)
     }
+    "use fair dice by default" in {
+      Player("Heinrich").dice should be(FairDice)
+    }
+    "keep his own dice when adding score" in {
+      val loaded = LoadedDice.lucky()
+      Player("Heinrich", dice = loaded).addScore(500).dice should be theSameInstanceAs loaded
+    }
   }
 }

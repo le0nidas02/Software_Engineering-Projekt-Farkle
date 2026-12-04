@@ -10,9 +10,9 @@ case class Game(
   
   def currentPlayer: Player = players(currentPlayerIndex)
   
-  // Würfelt nur die noch aktiven Würfel neu aus
+  // Würfelt nur die noch aktiven Würfel neu aus, mit den Würfeln des aktuellen Spielers
   def rollActive(): Game = {
-    copy(dice = List.fill(activeDice)(Dice.roll()))
+    copy(dice = List.fill(activeDice)(currentPlayer.dice.roll()))
   }
   
   // Wechselt den Spieler und resettet die Runde
