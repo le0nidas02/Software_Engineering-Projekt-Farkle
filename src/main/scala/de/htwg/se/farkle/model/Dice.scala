@@ -20,6 +20,6 @@ case class Dice(value: Int) {
 }
 
 object Dice {
-  private val random = new scala.util.Random
-  def roll(): Dice = Dice(random.between(1, 7))
+  // Abkürzung für einen fairen Würfel, die eigentliche Erzeugung macht die Fabrik
+  def roll(): Dice = FairDice.roll()
 }
