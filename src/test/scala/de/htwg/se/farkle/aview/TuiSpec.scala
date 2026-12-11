@@ -3,7 +3,7 @@ package de.htwg.se.farkle.aview
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
 import de.htwg.se.farkle.controller.{Controller, KeepingState}
-import de.htwg.se.farkle.model.{Game, Dice}
+import de.htwg.se.farkle.model.{Game, Dice, Evaluator}
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 
 class TuiSpec extends AnyWordSpec {
@@ -85,9 +85,23 @@ class TuiSpec extends AnyWordSpec {
       }
       val text = out.toString
       text should include("Willkommen bei Kingdom Come: Farkle!")
-      text should include("AKTUELLER SPIELER: Player 1")
-      text should include("Keine Würfel auf dem Tisch")
+      text should include("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, q = beenden")
+      text should include("Am Zug: Player 1")
+      text should include("Gesamtpunkte: Player 1: 0 | Player 2: 0")
+      text should include("Keine Würfel auf dem Tisch.")
+      text should include("Mit r würfeln.")
       text should include("Gott befohlen, Heinrich!")
+    }
+
+    "use plain text without emojis or words in capital letters" in {
+      val controller = new Controller(Game(dice = List(Dice(1))))
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { tui.update() }
+      val text = out.toString
+      text.exists(Character.isSurrogate) should be(false)
+      text should not include ("SPIELER")
+      text should not include ("SCORE")
     }
 
     "print the rolled dice side by side on update" in {
@@ -96,10 +110,39 @@ class TuiSpec extends AnyWordSpec {
       val out = new ByteArrayOutputStream()
       Console.withOut(out) { tui.update() }
       val text = out.toString
-      text should include("TURN SCORE:  50")
+      text should include("Punkte in diesem Zug: 50 | Würfel übrig: 6")
+      text should include("   1        2   ")
       text should include("[     ]  [* * *]")
       text should include("[  *  ]  [     ]")
+      text should include("Gewürfelt: 1, 6")
       text should not include ("Keine Würfel auf dem Tisch")
+    }
+
+    "show the dice of a bust before the next player takes over" in {
+      val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
+      val controller = new Controller(Game(), zeroEvaluator)
+      new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { controller.rollDice() }
+      val text = out.toString
+      text should include("Bust: Dieser Wurf bringt keine Punkte.")
+      text should include("Gewürfelt: ")
+      text should include("   6   ")
+      text should include("Am Zug: Player 2")
+    }
+
+    "tell the player why a command had no effect" in {
+      val controller = new Controller(Game(dice = List(Dice(2), Dice(3))))
+      controller.state = new KeepingState()
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) {
+        tui.processInputLine("k 9")
+        tui.processInputLine("b")
+      }
+      val text = out.toString
+      text should include("Ungültige Auswahl.")
+      text should include("Erst Würfel mit k behalten.")
     }
 
     "redraw itself when the controller changes, e.g. through the GUI" in {
@@ -107,7 +150,8 @@ class TuiSpec extends AnyWordSpec {
       new TUI(controller)
       val out = new ByteArrayOutputStream()
       Console.withOut(out) { controller.bank() }
-      out.toString should include("AKTUELLER SPIELER: Player 2")
+      out.toString should include("Am Zug: Player 2")
+      out.toString should include("Player 1 sichert 100 Punkte.")
     }
 
     "exit the loop safely if input is null (EOF)" in {
