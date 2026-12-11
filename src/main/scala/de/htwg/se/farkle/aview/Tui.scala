@@ -27,7 +27,8 @@ class TUI(controller: Controller) extends Observer {
   def processInputLine(input: String): Boolean = {
     input.trim.toLowerCase match {
       case "q" =>
-        println("Gott befohlen, Heinrich!")
+        // Ends the whole game like Beenden in the GUI; the goodbye comes from update()
+        controller.quit()
         false
       case "r" => 
         controller.rollDice()

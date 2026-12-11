@@ -28,7 +28,7 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
     "Sind alle sechs Würfel gewertet (Hot Dice), darf mit allen sechs weitergewürfelt werden."
   ) ++ evaluator.rules
 
-  // Ends the game for all views (Beenden in the GUI)
+  // Ends the game for all views (Beenden in the GUI, q in the TUI)
   def quit(): Unit = report(GameStatus.Quit)
 
   // --- Neue Undo/Redo Schnittstelle ---
