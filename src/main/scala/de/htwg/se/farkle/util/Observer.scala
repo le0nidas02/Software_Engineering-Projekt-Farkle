@@ -1,5 +1,7 @@
 package de.htwg.se.farkle.util
 
+import scala.util.Try
+
 trait Observer {
   def update(): Unit
 }
@@ -11,5 +13,10 @@ trait Observable {
   
   def remove(s: Observer): Unit = subscribers = subscribers.filterNot(_ == s)
   
-  def notifyObservers(): Unit = subscribers.foreach(o => o.update())
+  // A failing view must not take the other views down with it
+  def notifyObservers(): Unit = subscribers.foreach { o =>
+    Try(o.update()).failed.foreach { e =>
+      Console.err.println(s"View ${o.getClass.getSimpleName} failed to update: ${e.getMessage}")
+    }
+  }
 }

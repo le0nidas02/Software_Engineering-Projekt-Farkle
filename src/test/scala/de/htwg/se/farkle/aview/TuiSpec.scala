@@ -4,7 +4,7 @@ import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
 import de.htwg.se.farkle.controller.{Controller, KeepingState}
 import de.htwg.se.farkle.model.{Game, Dice}
-import java.io.ByteArrayInputStream
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 
 class TuiSpec extends AnyWordSpec {
   "A TUI" should {
@@ -74,6 +74,40 @@ class TuiSpec extends AnyWordSpec {
       Console.withIn(in) { tui.run() }
       // Da am Anfang kein Zustand zum Wiederholen da ist, passiert nichts Schlimmes.
       controller.game.turnScore should be(0)
+    }
+
+    "print a welcome message and the board when started" in {
+      val controller = new Controller(Game())
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) {
+        Console.withIn(new ByteArrayInputStream("q\n".getBytes)) { tui.run() }
+      }
+      val text = out.toString
+      text should include("Willkommen bei Kingdom Come: Farkle!")
+      text should include("AKTUELLER SPIELER: Player 1")
+      text should include("Keine Würfel auf dem Tisch")
+      text should include("Gott befohlen, Heinrich!")
+    }
+
+    "print the rolled dice side by side on update" in {
+      val controller = new Controller(Game(dice = List(Dice(1), Dice(6)), turnScore = 50))
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { tui.update() }
+      val text = out.toString
+      text should include("TURN SCORE:  50")
+      text should include("[     ]  [* * *]")
+      text should include("[  *  ]  [     ]")
+      text should not include ("Keine Würfel auf dem Tisch")
+    }
+
+    "redraw itself when the controller changes, e.g. through the GUI" in {
+      val controller = new Controller(Game(turnScore = 100))
+      new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { controller.bank() }
+      out.toString should include("AKTUELLER SPIELER: Player 2")
     }
 
     "exit the loop safely if input is null (EOF)" in {

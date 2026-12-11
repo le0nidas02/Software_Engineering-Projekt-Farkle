@@ -5,6 +5,8 @@ import de.htwg.se.farkle.controller.Controller
 import de.htwg.se.farkle.aview.TUI
 import de.htwg.se.farkle.aview.gui.FarkleGUI
 import scala.swing.Swing
+import scala.util.Try
+import java.awt.GraphicsEnvironment
 
 // MVC Observer State Strategy Command
 object Main {
@@ -16,9 +18,15 @@ object Main {
     val controller = new Controller(game)
     
     // 2. GUI sicher auf dem Swing-Thread starten
-    Swing.onEDT {
-      val gui = new FarkleGUI(controller)
-      gui.visible = true
+    // Without a display (or if the GUI fails) the TUI keeps working on its own
+    if (GraphicsEnvironment.isHeadless) {
+      println("Kein Display gefunden – starte nur die TUI.")
+    } else {
+      Swing.onEDT {
+        Try(new FarkleGUI(controller).visible = true).failed.foreach { e =>
+          println(s"GUI konnte nicht gestartet werden (${e.getMessage}) – die TUI läuft weiter.")
+        }
+      }
     }
     
     // 3. TUI auf dem Main-Thread starten

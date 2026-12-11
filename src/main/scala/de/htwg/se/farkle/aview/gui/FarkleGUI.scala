@@ -13,6 +13,15 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   preferredSize = new Dimension(600, 420)
 
   val exitAction = Action("Beenden") { dispose() }
+
+  // Closing the window only closes the GUI, the TUI keeps running
+  override def closeOperation(): Unit = dispose()
+
+  override def dispose(): Unit = {
+    controller.remove(this)
+    super.dispose()
+  }
+
   val undoAction = Action("Undo (z)") { controller.undo() }
   val redoAction = Action("Redo (y)") { controller.redo() }
 
