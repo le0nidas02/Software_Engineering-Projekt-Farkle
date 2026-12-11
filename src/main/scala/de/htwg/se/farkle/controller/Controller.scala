@@ -33,20 +33,29 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
 
 // --- Hilfsmethoden für die Zustände (Command Pattern Integration) ---
   def doKeep(indices: List[Int]): Unit = {
-    val keptDice = indices.map(i => i - 1).flatMap(i => game.dice.lift(i))
-    val points = evaluator.evaluate(keptDice)
-    
-    //Prüfen, ob "blinde Passagiere" (nutzlose Würfel) dabei sind.
-    // Wenn das Entfernen eines Würfels den Score NICHT verändert, war er wertlos!
-    val hasUselessDice = keptDice.exists { d =>
-      evaluator.evaluate(keptDice.diff(List(d))) == points
+    scoreSelection(indices) match {
+      case Some((keptDice, points)) => applyKeep(keptDice, points)
+      case None                     => report(GameStatus.InvalidKeep) // Der Controller ignoriert den illegalen Zug
     }
-    
-    // Wenn der Score 0 ist ODER nutzlose Würfel dabei sind -> Abbruch!
-    if (points == 0 || hasUselessDice) {
-      report(GameStatus.InvalidKeep) // Der Controller ignoriert den illegalen Zug
-    } else {
-      applyKeep(keptDice, points)
+  }
+
+  // Points the selection would bring, 0 if it is not a legal selection (for the GUI preview)
+  def previewPoints(indices: List[Int]): Int = scoreSelection(indices).map(_._2).getOrElse(0)
+
+  // Some((keptDice, points)) for a legal selection, None if it brings no points or contains a useless die
+  def scoreSelection(indices: List[Int]): Option[(List[Dice], Int)] = {
+    val keptDice = indices.map(i => i - 1).flatMap(i => game.dice.lift(i))
+    if (keptDice.isEmpty) None // nothing to score, no need to ask the evaluator
+    else {
+      val points = evaluator.evaluate(keptDice)
+      
+      //Prüfen, ob "blinde Passagiere" (nutzlose Würfel) dabei sind.
+      // Wenn das Entfernen eines Würfels den Score NICHT verändert, war er wertlos!
+      val hasUselessDice = keptDice.exists { d =>
+        evaluator.evaluate(keptDice.diff(List(d))) == points
+      }
+      
+      if (points == 0 || hasUselessDice) None else Some((keptDice, points))
     }
   }
 

@@ -9,6 +9,8 @@ class DicePanel(controller: Controller) extends FlowPanel {
   
   val diceButtons: Array[Button] = Array.fill(6)(new Button(""))
   var selectedIndices: Set[Int] = Set()
+  // Called after the player selects or deselects a die (the GUI updates the points preview)
+  var onSelectionChanged: () => Unit = () => ()
   
   // Etwas Hintergrundfarbe, damit die weißen Würfel besser poppen
   background = new Color(245, 245, 250) 
@@ -26,6 +28,7 @@ class DicePanel(controller: Controller) extends FlowPanel {
         if (selectedIndices.contains(index)) selectedIndices -= index
         else selectedIndices += index
         redraw()
+        onSelectionChanged()
     }
   }
 

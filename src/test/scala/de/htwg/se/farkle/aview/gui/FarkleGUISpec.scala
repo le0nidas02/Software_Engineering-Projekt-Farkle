@@ -135,6 +135,35 @@ class FarkleGUISpec extends AnyWordSpec {
         gui.infoLabel.text should include("Bust bei Player 1")
         gui.infoLabel.text should include("Bust bei Player 2")
     }
+    "show the points the selected dice would bring" in {
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))))
+        controller.state = new KeepingState()
+        val gui = new FarkleGUI(controller)
+        gui.estimateLabel.text should be("Punkte für die Auswahl: 0")
+
+        gui.dicePanel.diceButtons(0).peer.doClick()
+        gui.estimateLabel.text should be("Punkte für die Auswahl: 100")
+        gui.dicePanel.diceButtons(1).peer.doClick()
+        gui.estimateLabel.text should be("Punkte für die Auswahl: 150")
+    }
+    "show 0 estimated points for an illegal selection" in {
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))))
+        controller.state = new KeepingState()
+        val gui = new FarkleGUI(controller)
+
+        gui.dicePanel.diceButtons(0).peer.doClick()
+        gui.dicePanel.diceButtons(2).peer.doClick()
+        gui.estimateLabel.text should be("Punkte für die Auswahl: 0")
+    }
+    "reset the estimated points after keeping" in {
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2)), activeDice = 3))
+        controller.state = new KeepingState()
+        val gui = new FarkleGUI(controller)
+
+        gui.dicePanel.diceButtons(0).peer.doClick()
+        gui.keepButton.peer.doClick()
+        gui.estimateLabel.text should be("Punkte für die Auswahl: 0")
+    }
     "do nothing and show no error if keep is clicked without selection" in {
       val controller = new Controller(Game())
       val gui = new FarkleGUI(controller)

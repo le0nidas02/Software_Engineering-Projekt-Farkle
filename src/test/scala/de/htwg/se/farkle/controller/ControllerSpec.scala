@@ -288,6 +288,28 @@ class ControllerSpec extends AnyWordSpec {
       }
     }
 
+    "preview the points of a selection without changing the game" when {
+      val game = Game(dice = List(Dice(1), Dice(5), Dice(2), Dice(1)))
+
+      "the selection is legal" in {
+        val controller = new Controller(game)
+        controller.state = new KeepingState()
+        controller.previewPoints(List(1, 2)) should be(150)
+        controller.previewPoints(List(1, 2, 4)) should be(250)
+        controller.game should be(game)
+      }
+
+      "a selected die brings no points" in {
+        new Controller(game).previewPoints(List(1, 3)) should be(0)
+      }
+
+      "nothing or a die that does not exist is selected" in {
+        val controller = new Controller(game)
+        controller.previewPoints(Nil) should be(0)
+        controller.previewPoints(List(9)) should be(0)
+      }
+    }
+
     "notify its observers even if an action is not allowed" in {
       val controller = new Controller(Game())
       var notified = false
