@@ -45,7 +45,13 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   val infoLabel = new Label(" ")
   infoLabel.font = new Font("Arial", 1, 14)
   
+  // Small preview: points the selected dice would bring, 0 for an illegal selection
+  val estimateLabel = new Label("Punkte für die Auswahl: 0")
+  estimateLabel.font = new Font("Arial", 0, 13)
+  estimateLabel.foreground = Color.DARK_GRAY
+
   val dicePanel = new DicePanel(controller)
+  dicePanel.onSelectionChanged = () => updateEstimate()
   
   val rollButton = new Button("Würfeln (r)")
   val keepButton = new Button("Auswahl behalten (k)")
@@ -74,6 +80,8 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     contents += turnLabel
     contents += Swing.VStrut(5) 
     contents += scoreLabel
+    contents += Swing.VStrut(5)
+    contents += estimateLabel
     contents += Swing.VStrut(10)
     contents += infoLabel // NEU hinzugefügt
     border = Swing.EmptyBorder(20, 20, 10, 20)
@@ -112,6 +120,12 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
 
     dicePanel.clearSelection()
     dicePanel.redraw()
+    updateEstimate()
+  }
+
+  def updateEstimate(): Unit = {
+    val points = controller.previewPoints(dicePanel.selectedIndices.toList.sorted)
+    estimateLabel.text = s"Punkte für die Auswahl: $points"
   }
 
   // Earlier busts first, so the rolls appear in the order they happened
