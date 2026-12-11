@@ -171,6 +171,15 @@ class TuiSpec extends AnyWordSpec {
       out.toString should include("Player 1 sichert 100 Punkte.")
     }
 
+    "say goodbye instead of drawing the board when the game is ended in the GUI" in {
+      val controller = new Controller(Game())
+      new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { controller.quit() }
+      out.toString should include("Das Spiel wurde beendet. Gott befohlen, Heinrich!")
+      out.toString should not include ("Am Zug")
+    }
+
     "exit the loop safely if input is null (EOF)" in {
       val controller = new Controller(Game())
       val tui = new TUI(controller)

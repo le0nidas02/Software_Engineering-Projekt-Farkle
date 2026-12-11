@@ -20,6 +20,9 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
   def keep(indices: List[Int]): Unit = state.keep(this, indices)
   def bank(): Unit = state.bank(this)
 
+  // Ends the game for all views (Beenden in the GUI)
+  def quit(): Unit = report(GameStatus.Quit)
+
   // --- Neue Undo/Redo Schnittstelle ---
   def undo(): Unit = {
     undoManager.undoStep()

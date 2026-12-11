@@ -310,6 +310,15 @@ class ControllerSpec extends AnyWordSpec {
       }
     }
 
+    "end the game for all views on quit" in {
+      val controller = new Controller(Game())
+      var notified = false
+      controller.add(new Observer { override def update(): Unit = notified = true })
+      controller.quit()
+      controller.gameStatus should be(GameStatus.Quit)
+      notified should be(true)
+    }
+
     "notify its observers even if an action is not allowed" in {
       val controller = new Controller(Game())
       var notified = false

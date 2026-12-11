@@ -1,7 +1,8 @@
 package de.htwg.se.farkle
 
 import de.htwg.se.farkle.model._
-import de.htwg.se.farkle.controller.Controller
+import de.htwg.se.farkle.controller.{Controller, GameStatus}
+import de.htwg.se.farkle.util.Observer
 import de.htwg.se.farkle.aview.TUI
 import de.htwg.se.farkle.aview.gui.FarkleGUI
 import scala.swing.Swing
@@ -34,6 +35,11 @@ object Main {
     
     // 3. TUI auf dem Main-Thread starten
     val tui = new TUI(controller)
+
+    // Beenden in the GUI ends the whole program, even while the TUI waits for input
+    controller.add(new Observer {
+      override def update(): Unit = if (controller.gameStatus == GameStatus.Quit) sys.exit(0)
+    })
     tui.run()
   }
 }

@@ -57,7 +57,12 @@ class TUI(controller: Controller) extends Observer {
     }
   }
 
-  override def update(): Unit = {
+  override def update(): Unit = controller.gameStatus match {
+    case GameStatus.Quit => println(s"${GameStatus.Quit.message} Gott befohlen, Heinrich!")
+    case _               => printBoard()
+  }
+
+  private def printBoard(): Unit = {
     val game = controller.game
     println("\n" + "=" * 50)
     println(s"Am Zug: ${game.currentPlayer.name}")
