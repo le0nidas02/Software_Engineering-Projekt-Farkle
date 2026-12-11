@@ -38,5 +38,41 @@ class EvaluatorSpec extends AnyWordSpec {
     "score mixed combinations correctly" in {
       evaluator.evaluate(List(Dice(2), Dice(2), Dice(2), Dice(5))) should be(250)
     }
+
+    "describe its rules for the help" in {
+      evaluator.rules should be(List(
+        "Eine 1: 100 Punkte",
+        "Eine 5: 50 Punkte",
+        "Drei gleiche: Augenzahl mal 100, zum Beispiel drei 4er: 400 Punkte",
+        "Drei 1er: 1000 Punkte",
+        "Jeder weitere gleiche Würfel verdoppelt: vier 4er: 800, fünf 4er: 1600, sechs 4er: 3200 Punkte",
+        "Straße 1 bis 5: 500 Punkte",
+        "Straße 2 bis 6: 750 Punkte",
+        "Straße 1 bis 6: 1500 Punkte",
+        "2, 3, 4 und 6 bringen einzeln keine Punkte"
+      ))
+    }
+
+    "score exactly the examples named in its rules" in {
+      def score(values: Int*) = evaluator.evaluate(values.toList.map(Dice(_)))
+      score(1) should be(100)
+      score(5) should be(50)
+      score(4, 4, 4) should be(400)
+      score(1, 1, 1) should be(1000)
+      score(4, 4, 4, 4) should be(800)
+      score(4, 4, 4, 4, 4) should be(1600)
+      score(4, 4, 4, 4, 4, 4) should be(3200)
+      score(1, 2, 3, 4, 5) should be(500)
+      score(2, 3, 4, 5, 6) should be(750)
+      score(1, 2, 3, 4, 5, 6) should be(1500)
+      List(2, 3, 4, 6).map(score(_)) should be(List(0, 0, 0, 0))
+    }
+  }
+
+  "An Evaluator without own rules" should {
+    "describe no rules" in {
+      val evaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
+      evaluator.rules should be(empty)
+    }
   }
 }

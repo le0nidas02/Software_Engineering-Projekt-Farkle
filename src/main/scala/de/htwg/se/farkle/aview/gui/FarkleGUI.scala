@@ -11,7 +11,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   controller.add(this)
   
   title = "Kingdom Come: Farkle"
-  preferredSize = new Dimension(600, 420)
+  preferredSize = new Dimension(720, 440)
 
   // Beenden ends the whole game; the window's X (closeOperation) only closes the GUI
   val exitAction = Action("Beenden") { controller.quit() }
@@ -20,6 +20,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   override def closeOperation(): Unit = dispose()
 
   override def dispose(): Unit = {
+    helpFrame.dispose()
     controller.remove(this)
     super.dispose()
   }
@@ -57,14 +58,26 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   val rollButton = new Button("Würfeln (r)")
   val keepButton = new Button("Auswahl behalten (k)")
   val bankButton = new Button("Bank (b)")
+  val helpButton = new Button("Hilfe (h)")
 
-  val buttons = List(rollButton, keepButton, bankButton)
+  // Rules window: not modal, so the game stays usable while it is open
+  val helpText = new TextArea(controller.rules.map(rule => s"- $rule").mkString("\n")) {
+    editable = false
+    font = new Font("Arial", 0, 14)
+    border = Swing.EmptyBorder(16, 16, 16, 16)
+  }
+  val helpFrame = new Frame {
+    title = "Regeln"
+    contents = helpText
+  }
+
+  val buttons = List(rollButton, keepButton, bankButton, helpButton)
   buttons.foreach { btn =>
     btn.font = new Font("Arial", 1, 14)
     btn.preferredSize = new Dimension(160, 45)
   }
 
-  listenTo(rollButton, keepButton, bankButton)
+  listenTo(rollButton, keepButton, bankButton, helpButton)
   reactions += {
     case ButtonClicked(`rollButton`) => 
       infoLabel.text = " " // Fehler beim Würfeln löschen
@@ -75,6 +88,10 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     case ButtonClicked(`bankButton`) => 
       infoLabel.text = " "
       controller.bank()
+    case ButtonClicked(`helpButton`) =>
+      helpFrame.pack()
+      helpFrame.centerOnScreen()
+      helpFrame.visible = true
   }
 
   val statusPanel = new BoxPanel(Orientation.Vertical) {
@@ -93,6 +110,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     contents += rollButton
     contents += keepButton
     contents += bankButton
+    contents += helpButton
     border = Swing.EmptyBorder(10, 20, 20, 20)
     background = new Color(245, 245, 250)
   }

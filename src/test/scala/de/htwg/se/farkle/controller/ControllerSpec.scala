@@ -310,6 +310,13 @@ class ControllerSpec extends AnyWordSpec {
       }
     }
 
+    "explain the rules of a turn and the scoring rules of its evaluator" in {
+      val controller = new Controller(Game())
+      controller.rules.head should be("Nach jedem Wurf muss mindestens ein Würfel behalten werden, der Punkte bringt.")
+      controller.rules should contain("Eine 1: 100 Punkte")
+      controller.rules.takeRight(controller.evaluator.rules.length) should be(controller.evaluator.rules)
+    }
+
     "end the game for all views on quit" in {
       val controller = new Controller(Game())
       var notified = false

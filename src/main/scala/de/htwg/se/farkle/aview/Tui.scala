@@ -11,7 +11,7 @@ class TUI(controller: Controller) extends Observer {
 
   def run(): Unit = {
     println("Willkommen bei Kingdom Come: Farkle!")
-    println("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, q = beenden")
+    println("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, h = Hilfe, q = beenden")
     update()
 
     var continue = true
@@ -41,6 +41,10 @@ class TUI(controller: Controller) extends Observer {
       case "y" =>
         controller.redo()
         true
+      case "h" =>
+        println("Regeln:")
+        controller.rules.foreach(rule => println(s"- $rule"))
+        true
       case cmd if cmd.startsWith("k ") =>
         val args = cmd.stripPrefix("k ").trim.split(" ").toList
         
@@ -52,7 +56,7 @@ class TUI(controller: Controller) extends Observer {
         }
         true
       case _ =>
-        println("Unbekannter Befehl. Möglich sind r, k 1 2, b, z, y und q.")
+        println("Unbekannter Befehl. Möglich sind r, k 1 2, b, z, y, h und q.")
         true
     }
   }

@@ -1,6 +1,18 @@
 package de.htwg.se.farkle.model
 
 class KcdEvaluator extends Evaluator {
+
+  override val rules: List[String] = List(
+    "Eine 1: 100 Punkte",
+    "Eine 5: 50 Punkte",
+    "Drei gleiche: Augenzahl mal 100, zum Beispiel drei 4er: 400 Punkte",
+    "Drei 1er: 1000 Punkte",
+    "Jeder weitere gleiche Würfel verdoppelt: vier 4er: 800, fünf 4er: 1600, sechs 4er: 3200 Punkte",
+    "Straße 1 bis 5: 500 Punkte",
+    "Straße 2 bis 6: 750 Punkte",
+    "Straße 1 bis 6: 1500 Punkte",
+    "2, 3, 4 und 6 bringen einzeln keine Punkte"
+  )
   
   override def evaluate(dice: List[Dice]): Int = {
     val values = dice.map(_.value).sorted

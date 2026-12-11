@@ -20,6 +20,14 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
   def keep(indices: List[Int]): Unit = state.keep(this, indices)
   def bank(): Unit = state.bank(this)
 
+  // Rules of a turn plus the scoring rules of the current strategy (help in TUI and GUI)
+  def rules: List[String] = List(
+    "Nach jedem Wurf muss mindestens ein Würfel behalten werden, der Punkte bringt.",
+    "Danach mit den übrigen Würfeln weiterwürfeln oder die Punkte des Zuges sichern.",
+    "Bringt ein Wurf keine Punkte (Bust), sind die Punkte des Zuges verloren und der nächste Spieler ist dran.",
+    "Sind alle sechs Würfel gewertet (Hot Dice), darf mit allen sechs weitergewürfelt werden."
+  ) ++ evaluator.rules
+
   // Ends the game for all views (Beenden in the GUI)
   def quit(): Unit = report(GameStatus.Quit)
 

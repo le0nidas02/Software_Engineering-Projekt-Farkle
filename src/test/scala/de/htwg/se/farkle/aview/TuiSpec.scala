@@ -87,7 +87,7 @@ class TuiSpec extends AnyWordSpec {
       }
       val text = out.toString
       text should include("Willkommen bei Kingdom Come: Farkle!")
-      text should include("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, q = beenden")
+      text should include("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, h = Hilfe, q = beenden")
       text should include("Am Zug: Player 1")
       text should include("Gesamtpunkte: Player 1: 0 | Player 2: 0")
       text should include("Keine Würfel auf dem Tisch.")
@@ -178,6 +178,26 @@ class TuiSpec extends AnyWordSpec {
       Console.withOut(out) { controller.quit() }
       out.toString should include("Das Spiel wurde beendet. Gott befohlen, Heinrich!")
       out.toString should not include ("Am Zug")
+    }
+
+    "show the rules on 'h'" in {
+      val controller = new Controller(Game())
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      val continue = Console.withOut(out) { tui.processInputLine("h") }
+      continue should be(true)
+      val text = out.toString
+      text should include("Regeln:")
+      text should include("- Eine 1: 100 Punkte")
+      text should include("- Straße 1 bis 6: 1500 Punkte")
+      text should include("- Nach jedem Wurf muss mindestens ein Würfel behalten werden")
+    }
+
+    "list 'h' among the commands for unknown input" in {
+      val tui = new TUI(new Controller(Game()))
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { tui.processInputLine("blabla") }
+      out.toString should include("Möglich sind r, k 1 2, b, z, y, h und q.")
     }
 
     "exit the loop safely if input is null (EOF)" in {
