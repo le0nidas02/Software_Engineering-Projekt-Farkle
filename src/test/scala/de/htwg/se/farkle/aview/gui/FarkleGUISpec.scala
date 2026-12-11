@@ -169,6 +169,19 @@ class FarkleGUISpec extends AnyWordSpec {
         gui.keepButton.peer.doClick()
         gui.estimateLabel.text should be("Punkte für die Auswahl: 0")
     }
+    "show the rules in a window when Hilfe is clicked" in {
+        val controller = new Controller(Game())
+        val gui = new FarkleGUI(controller)
+        gui.helpFrame.visible should be(false)
+
+        gui.helpButton.peer.doClick()
+        gui.helpFrame.visible should be(true)
+        gui.helpText.text should include("Eine 1: 100 Punkte")
+        gui.helpText.text should include("Nach jedem Wurf muss mindestens ein Würfel behalten werden")
+
+        gui.dispose()
+        gui.helpFrame.visible should be(false)
+    }
     "do nothing and show no error if keep is clicked without selection" in {
       val controller = new Controller(Game())
       val gui = new FarkleGUI(controller)
