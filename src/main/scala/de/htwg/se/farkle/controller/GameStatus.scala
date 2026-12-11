@@ -17,6 +17,7 @@ object GameStatus {
   case object NothingToBank extends GameStatus { val message = "Noch keine Punkte zum Sichern. Erst würfeln und Würfel behalten." }
   case object Undone extends GameStatus { val message = "Letzter Schritt rückgängig gemacht." }
   case object Redone extends GameStatus { val message = "Schritt wiederhergestellt." }
+  case object Quit extends GameStatus { val message = "Das Spiel wurde beendet." }
 
   case class Kept(points: Int) extends GameStatus {
     val message = s"$points Punkte behalten. Mit r weiterwürfeln oder mit b sichern."

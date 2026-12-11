@@ -13,7 +13,8 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   title = "Kingdom Come: Farkle"
   preferredSize = new Dimension(600, 420)
 
-  val exitAction = Action("Beenden") { dispose() }
+  // Beenden ends the whole game; the window's X (closeOperation) only closes the GUI
+  val exitAction = Action("Beenden") { controller.quit() }
 
   // Closing the window only closes the GUI, the TUI keeps running
   override def closeOperation(): Unit = dispose()
@@ -103,6 +104,11 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   }
 
   override def update(): Unit = {
+    if (controller.gameStatus == GameStatus.Quit) dispose()
+    else redrawAll()
+  }
+
+  private def redrawAll(): Unit = {
     val game = controller.game
     val p1Score = game.players(0).score
     val p2Score = game.players(1).score

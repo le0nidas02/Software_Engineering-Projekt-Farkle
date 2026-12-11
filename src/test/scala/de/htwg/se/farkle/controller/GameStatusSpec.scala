@@ -18,6 +18,7 @@ class GameStatusSpec extends AnyWordSpec {
       GameStatus.NothingToBank.message should be("Noch keine Punkte zum Sichern. Erst würfeln und Würfel behalten.")
       GameStatus.Undone.message should be("Letzter Schritt rückgängig gemacht.")
       GameStatus.Redone.message should be("Schritt wiederhergestellt.")
+      GameStatus.Quit.message should be("Das Spiel wurde beendet.")
     }
   }
 }

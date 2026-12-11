@@ -2,7 +2,7 @@ package de.htwg.se.farkle.aview.gui
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
-import de.htwg.se.farkle.controller.{Controller, KeepingState}
+import de.htwg.se.farkle.controller.{Controller, KeepingState, GameStatus}
 import de.htwg.se.farkle.model.{Game, Dice}
 
 class FarkleGUISpec extends AnyWordSpec {
@@ -68,6 +68,9 @@ class FarkleGUISpec extends AnyWordSpec {
       val gui = new FarkleGUI(controller)
       gui.exitAction.apply()
       gui.visible should be(false)
+      // Beenden ends the whole game, not only the window
+      controller.gameStatus should be(GameStatus.Quit)
+      controller.subscribers should not contain (gui)
     }
 
     "only close itself and stop observing the controller when the window is closed" in {
@@ -76,6 +79,8 @@ class FarkleGUISpec extends AnyWordSpec {
       gui.visible = true
       gui.closeOperation()
       gui.visible should be(false)
+      // The window's X only closes the GUI, the game goes on in the TUI
+      controller.gameStatus should not be (GameStatus.Quit)
       controller.subscribers should not contain (gui)
     }
 
