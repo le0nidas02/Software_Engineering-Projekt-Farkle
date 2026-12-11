@@ -6,6 +6,14 @@ import de.htwg.se.farkle.model.{Game, Player, Dice, Evaluator, KcdEvaluator}
 import de.htwg.se.farkle.util.Observer
 
 class ControllerSpec extends AnyWordSpec {
+  // Test strategies: every roll scores, no roll scores, or only the first roll is a bust
+  val scoringEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 100 }
+  val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
+  def firstRollBust() = new Evaluator {
+    var calls = 0
+    override def evaluate(dice: List[Dice]): Int = { calls += 1; if (calls == 1) 0 else 100 }
+  }
+
   "A Controller" should {
     
     "notify its observers after rolling the dice and change to KeepingState" in {
@@ -51,30 +59,52 @@ class ControllerSpec extends AnyWordSpec {
         turnScore = 300,
         currentPlayerIndex = 0
       )
-      val controller = new Controller(game)
+      val controller = new Controller(game, scoringEvaluator)
       
       controller.bank()
       
       controller.game.players(0).score should be(1300)
       controller.game.currentPlayer.name should be("P2")
       controller.game.turnScore should be(0)
-      controller.state.isInstanceOf[RollingState] should be(true)
     }
 
-    "switch to the next player if a bust (Farkle) is rolled" in {
-      // Dank Strategy Pattern bauen wir einen Test-Evaluator, der IMMER 0 Punkte liefert
-      val zeroEvaluator = new Evaluator {
-        override def evaluate(dice: List[Dice]): Int = 0
-      }
+    "roll automatically for the next player after banking" in {
+      val controller = new Controller(Game(turnScore = 300), scoringEvaluator)
+      controller.bank()
+      controller.game.currentPlayer.name should be("Player 2")
+      controller.game.dice.length should be(6)
+      controller.state.isInstanceOf[KeepingState] should be(true)
+    }
+
+    "undo banking and the automatic roll in one step" in {
+      val controller = new Controller(Game(turnScore = 300), scoringEvaluator)
+      controller.bank()
+      controller.undo()
+      controller.game.currentPlayer.name should be("Player 1")
+      controller.game.turnScore should be(300)
+      controller.game.dice should be(empty)
+    }
+
+    "switch to the next player and roll for them if a bust (Farkle) is rolled" in {
+      // Dank Strategy Pattern: nur der erste Wurf ist ein Bust
+      val controller = new Controller(Game(), firstRollBust())
       
-      val controller = new Controller(Game(), zeroEvaluator)
-      
-      // Wenn wir jetzt würfeln, schlägt der zeroEvaluator an -> Bust!
       controller.rollDice()
       
-      // Der Zug muss sofort zum nächsten Spieler gewechselt haben
+      // Der Zug muss sofort zum nächsten Spieler gewechselt haben, der schon gewürfelt hat
       controller.game.currentPlayerIndex should be(1)
-      // Bei einem Bust bleibt das Spiel für den nächsten Spieler im RollingState
+      controller.game.dice.length should be(6)
+      controller.state.isInstanceOf[KeepingState] should be(true)
+    }
+
+    "let the following player roll by hand if the automatic roll is a bust too" in {
+      val controller = new Controller(Game(), zeroEvaluator)
+      
+      controller.rollDice()
+      
+      // Player 1 Bust, automatischer Wurf von Player 2 Bust: Player 1 würfelt selbst
+      controller.game.currentPlayerIndex should be(0)
+      controller.game.dice should be(empty)
       controller.state.isInstanceOf[RollingState] should be(true)
     }
 
@@ -179,13 +209,31 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "a bust was rolled, keeping the rolled dice visible" in {
-        val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
+        val controller = new Controller(Game(), firstRollBust())
+        controller.rollDice()
+        controller.gameStatus match {
+          case GameStatus.Bust("Player 1", dice, None) => dice.length should be(6)
+          case other                                   => fail(s"expected Bust of Player 1, got $other")
+        }
+      }
+
+      "two busts in a row were rolled, keeping both rolls visible" in {
         val controller = new Controller(Game(), zeroEvaluator)
         controller.rollDice()
-        controller.game.dice should be(empty)
         controller.gameStatus match {
-          case GameStatus.Bust(dice) => dice.length should be(6)
-          case other                 => fail(s"expected Bust, got $other")
+          case GameStatus.Bust("Player 2", _, Some(GameStatus.Bust("Player 1", _, None))) =>
+          case other => fail(s"expected two busts, got $other")
+        }
+      }
+
+      "the automatic roll after banking was a bust" in {
+        val controller = new Controller(Game(turnScore = 300), zeroEvaluator)
+        controller.bank()
+        controller.game.currentPlayer.name should be("Player 1")
+        controller.game.players(0).score should be(300)
+        controller.gameStatus match {
+          case GameStatus.Bust("Player 2", _, None) =>
+          case other => fail(s"expected Bust of Player 2, got $other")
         }
       }
 
@@ -204,7 +252,7 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "the turn score was banked" in {
-        val controller = new Controller(Game(turnScore = 300))
+        val controller = new Controller(Game(turnScore = 300), scoringEvaluator)
         controller.bank()
         controller.gameStatus should be(GameStatus.Banked("Player 1", 300))
       }

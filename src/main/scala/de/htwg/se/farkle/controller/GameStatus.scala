@@ -22,9 +22,10 @@ object GameStatus {
     val message = s"$points Punkte behalten. Mit r weiterwürfeln oder mit b sichern."
   }
   case class Banked(player: String, points: Int) extends GameStatus {
-    val message = s"$player sichert $points Punkte. Der nächste Spieler ist dran."
+    val message = s"$player sichert $points Punkte. Für den nächsten Spieler wurde schon gewürfelt."
   }
-  case class Bust(dice: List[Dice]) extends GameStatus {
-    val message = "Bust: Dieser Wurf bringt keine Punkte. Die Punkte des Zuges sind verloren, der nächste Spieler ist dran."
+  // before: a bust right before this one (the automatic roll of the next player can be a bust too)
+  case class Bust(player: String, dice: List[Dice], before: Option[Bust] = None) extends GameStatus {
+    val message = s"Bust bei $player: Der Wurf bringt keine Punkte, die Punkte des Zuges sind verloren."
   }
 }

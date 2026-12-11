@@ -7,6 +7,8 @@ import de.htwg.se.farkle.model.{Game, Dice, Evaluator}
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 
 class TuiSpec extends AnyWordSpec {
+  val scoringEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 100 }
+
   "A TUI" should {
     
     "process 'r' to roll dice and 'q' to quit" in {
@@ -18,7 +20,7 @@ class TuiSpec extends AnyWordSpec {
     }
 
     "process 'b' to bank the score" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), scoringEvaluator)
       val tui = TUI(controller)
       
       // FIX: Wir geben dem Spieler 100 Punkte, damit das State Pattern das Sichern erlaubt!
@@ -118,17 +120,32 @@ class TuiSpec extends AnyWordSpec {
       text should not include ("Keine Würfel auf dem Tisch")
     }
 
-    "show the dice of a bust before the next player takes over" in {
+    "show the dice of a bust and the automatic roll of the next player" in {
+      val firstRollBust = new Evaluator {
+        var calls = 0
+        override def evaluate(dice: List[Dice]): Int = { calls += 1; if (calls == 1) 0 else 100 }
+      }
+      val controller = new Controller(Game(), firstRollBust)
+      new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      Console.withOut(out) { controller.rollDice() }
+      val text = out.toString
+      text should include("Wurf von Player 1: Bust")
+      text should include("Bust bei Player 1:")
+      text should include("Am Zug: Player 2")
+      "Gewürfelt: ".r.findAllIn(text).length should be(2)
+    }
+
+    "show both rolls if two busts happen in a row" in {
       val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
       val controller = new Controller(Game(), zeroEvaluator)
       new TUI(controller)
       val out = new ByteArrayOutputStream()
       Console.withOut(out) { controller.rollDice() }
       val text = out.toString
-      text should include("Bust: Dieser Wurf bringt keine Punkte.")
-      text should include("Gewürfelt: ")
-      text should include("   6   ")
-      text should include("Am Zug: Player 2")
+      text should include("Wurf von Player 1: Bust")
+      text should include("Wurf von Player 2: Bust")
+      text should include("Keine Würfel auf dem Tisch.")
     }
 
     "tell the player why a command had no effect" in {
@@ -146,7 +163,7 @@ class TuiSpec extends AnyWordSpec {
     }
 
     "redraw itself when the controller changes, e.g. through the GUI" in {
-      val controller = new Controller(Game(turnScore = 100))
+      val controller = new Controller(Game(turnScore = 100), scoringEvaluator)
       new TUI(controller)
       val out = new ByteArrayOutputStream()
       Console.withOut(out) { controller.bank() }

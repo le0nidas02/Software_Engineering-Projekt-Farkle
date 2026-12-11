@@ -45,7 +45,10 @@ class FarkleGUISpec extends AnyWordSpec {
     }
 
     "trigger bank on button click" in {
-      val controller = new Controller(Game())
+      val scoringEvaluator = new de.htwg.se.farkle.model.Evaluator {
+        override def evaluate(dice: List[Dice]): Int = 100
+      }
+      val controller = new Controller(Game(), scoringEvaluator)
       controller.game = controller.game.copy(turnScore = 100)
       val gui = new FarkleGUI(controller)
       gui.bankButton.peer.doClick()
@@ -96,6 +99,16 @@ class FarkleGUISpec extends AnyWordSpec {
         gui.dicePanel.selectedIndices += 1
         gui.keepButton.peer.doClick()
         gui.infoLabel.text should include("HOT DICE")
+    }
+    "not show hot dice when dice are left after keeping" in {
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(2), Dice(3)), activeDice = 3))
+        controller.state = new KeepingState()
+        val gui = new FarkleGUI(controller)
+
+        gui.dicePanel.selectedIndices += 1
+        gui.keepButton.peer.doClick()
+        controller.game.turnScore should be(100)
+        gui.infoLabel.text should not include ("HOT DICE")
     }
     "do nothing and show no error if keep is clicked without selection" in {
       val controller = new Controller(Game())

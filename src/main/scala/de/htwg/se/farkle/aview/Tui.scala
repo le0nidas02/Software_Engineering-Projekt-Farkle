@@ -66,13 +66,22 @@ class TUI(controller: Controller) extends Observer {
     println("-" * 50)
 
     controller.gameStatus match {
-      case GameStatus.Bust(dice)    => println(diceToString(dice))
-      case _ if game.dice.nonEmpty  => println(diceToString(game.dice))
-      case _                        => println("Keine Würfel auf dem Tisch.")
+      case bust: GameStatus.Bust => printBust(bust)
+      case _                     =>
     }
+    if (game.dice.nonEmpty) println(diceToString(game.dice))
+    else println("Keine Würfel auf dem Tisch.")
     println("-" * 50)
     println(controller.gameStatus.message)
     println("=" * 50)
+  }
+
+  // Earlier busts first, so the rolls appear in the order they happened
+  private def printBust(bust: GameStatus.Bust): Unit = {
+    bust.before.foreach(printBust)
+    println(s"Wurf von ${bust.player}: Bust")
+    println(diceToString(bust.dice))
+    println("-" * 50)
   }
 
   // Numbers above the dice, so the player knows what to type after k

@@ -16,7 +16,10 @@ object Main {
     // 1. Model und Controller erstellen
     val game = Game()
     val controller = new Controller(game)
-    
+
+    // The first roll of the game happens automatically, it is the only possible move
+    controller.rollDice()
+
     // 2. GUI sicher auf dem Swing-Thread starten
     // Without a display (or if the GUI fails) the TUI keeps working on its own
     if (GraphicsEnvironment.isHeadless) {
