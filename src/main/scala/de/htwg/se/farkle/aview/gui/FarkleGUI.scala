@@ -1,6 +1,7 @@
 package de.htwg.se.farkle.aview.gui
 
 import de.htwg.se.farkle.controller.{Controller, GameStatus}
+import de.htwg.se.farkle.model.Game
 import de.htwg.se.farkle.util.Observer
 import scala.swing._
 import scala.swing.event.ButtonClicked
@@ -101,7 +102,24 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     turnLabel.text = s" Am Zug: ${game.currentPlayer.name}"
     scoreLabel.text = s" Turn Score: ${game.turnScore}   |    Total: ${game.players(0).name} [ $p1Score ] vs ${game.players(1).name} [ $p2Score ]"
     
-    // NEU: Hot Dice erkennen und dem Spieler mitteilen
+    // Meldungen: Bust (mit den gewürfelten Augen), ungültige Auswahl, Hot Dice
+    controller.gameStatus match {
+      case bust: GameStatus.Bust =>
+        infoLabel.text = "<html><body style='width:520px'>" + bustLines(bust).mkString("<br>") + "</body></html>"
+        infoLabel.foreground = Color.RED
+      case _ => updateInfo(game)
+    }
+
+    dicePanel.clearSelection()
+    dicePanel.redraw()
+  }
+
+  // Earlier busts first, so the rolls appear in the order they happened
+  def bustLines(bust: GameStatus.Bust): List[String] =
+    bust.before.map(bustLines).getOrElse(Nil) :+
+      s"Bust bei ${bust.player}, gewürfelt: ${bust.dice.map(_.value).mkString(", ")}. Die Punkte des Zuges sind verloren."
+
+  private def updateInfo(game: Game): Unit = {
     if (controller.gameStatus == GameStatus.InvalidKeep) {
       infoLabel.text = " " + GameStatus.InvalidKeep.message
       infoLabel.foreground = Color.RED
@@ -112,9 +130,6 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     } else {
       infoLabel.text = " "
     }
-    
-    dicePanel.clearSelection()
-    dicePanel.redraw()
   }
 
   update()

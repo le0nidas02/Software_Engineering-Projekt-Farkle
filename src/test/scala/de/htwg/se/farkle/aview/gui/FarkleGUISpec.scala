@@ -110,6 +110,31 @@ class FarkleGUISpec extends AnyWordSpec {
         controller.game.turnScore should be(100)
         gui.infoLabel.text should not include ("HOT DICE")
     }
+    "show a bust with the rolled dice" in {
+        val firstRollBust = new de.htwg.se.farkle.model.Evaluator {
+          var calls = 0
+          override def evaluate(dice: List[Dice]): Int = { calls += 1; if (calls == 1) 0 else 100 }
+        }
+        val controller = new Controller(Game(), firstRollBust)
+        val gui = new FarkleGUI(controller)
+
+        controller.rollDice()
+        val bust = controller.gameStatus.asInstanceOf[de.htwg.se.farkle.controller.GameStatus.Bust]
+        gui.infoLabel.text should include("Bust bei Player 1")
+        gui.infoLabel.text should include("gewürfelt: " + bust.dice.map(_.value).mkString(", "))
+        gui.turnLabel.text should include("Player 2")
+    }
+    "show both busts if the automatic roll is a bust too" in {
+        val zeroEvaluator = new de.htwg.se.farkle.model.Evaluator {
+          override def evaluate(dice: List[Dice]): Int = 0
+        }
+        val controller = new Controller(Game(), zeroEvaluator)
+        val gui = new FarkleGUI(controller)
+
+        controller.rollDice()
+        gui.infoLabel.text should include("Bust bei Player 1")
+        gui.infoLabel.text should include("Bust bei Player 2")
+    }
     "do nothing and show no error if keep is clicked without selection" in {
       val controller = new Controller(Game())
       val gui = new FarkleGUI(controller)
