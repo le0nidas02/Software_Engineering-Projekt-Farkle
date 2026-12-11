@@ -70,11 +70,25 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
     val updatedPlayer = currentPlayer.addScore(game.turnScore)
     val updatedPlayers = game.players.updated(game.currentPlayerIndex, updatedPlayer)
     
-    val newGame = game.copy(players = updatedPlayers).nextPlayer()
-    val newState = new RollingState()
-    val status = GameStatus.Banked(currentPlayer.name, game.turnScore)
+    val banked = GameStatus.Banked(currentPlayer.name, game.turnScore)
+    val (newGame, newState, status) = startTurn(game.copy(players = updatedPlayers).nextPlayer(), banked)
 
     undoManager.doStep(new SetCommand(this, game, state, newGame, newState))
     report(status)
+  }
+
+  // The next player can only roll anyway, so their first roll happens automatically.
+  // If that roll is a bust too, the turn passes on and the following player rolls by hand.
+  def startTurn(next: Game, status: GameStatus): (Game, GameState, GameStatus) = {
+    val rolled = next.rollActive()
+    if (evaluator.evaluate(rolled.dice) == 0) {
+      val before = status match {
+        case bust: GameStatus.Bust => Some(bust)
+        case _                     => None
+      }
+      (rolled.nextPlayer(), new RollingState(), GameStatus.Bust(rolled.currentPlayer.name, rolled.dice, before))
+    } else {
+      (rolled, new KeepingState(), status)
+    }
   }
 }

@@ -105,7 +105,8 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     if (controller.gameStatus == GameStatus.InvalidKeep) {
       infoLabel.text = " " + GameStatus.InvalidKeep.message
       infoLabel.foreground = Color.RED
-    } else if (game.dice.isEmpty && game.turnScore > 0) {
+    } else if (game.dice.isEmpty && game.turnScore > 0 && game.activeDice == 6) {
+      // Hot dice only when all six dice are available again after keeping
       infoLabel.text = " HOT DICE! Du hast alle Würfel abgeräumt. Würfle neu!"
       infoLabel.foreground = new Color(220, 100, 0)
     } else {

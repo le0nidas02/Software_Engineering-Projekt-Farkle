@@ -12,16 +12,16 @@ class RollingState extends GameState {
     val oldState = controller.state
     
     val rolled = controller.game.rollActive()
-    var newGame = rolled
-    var newState: GameState = new KeepingState()
-    var status: GameStatus = GameStatus.Rolled
     
-    // Bust-Check: the rolled dice go into the status, so the player still sees them
-    if (rolled.dice.nonEmpty && controller.evaluator.evaluate(rolled.dice) == 0) {
-      newGame = rolled.nextPlayer()
-      newState = new RollingState()
-      status = GameStatus.Bust(rolled.dice)
-    }
+    // Bust-Check: the rolled dice go into the status, so the player still sees them.
+    // Then the next player's first roll happens automatically.
+    val (newGame, newState, status) =
+      if (rolled.dice.nonEmpty && controller.evaluator.evaluate(rolled.dice) == 0) {
+        val bust = GameStatus.Bust(rolled.currentPlayer.name, rolled.dice)
+        controller.startTurn(rolled.nextPlayer(), bust)
+      } else {
+        (rolled, new KeepingState(), GameStatus.Rolled)
+      }
     
     // Änderung über das Command Pattern ausführen!
     controller.undoManager.doStep(new SetCommand(controller, oldGame, oldState, newGame, newState))
