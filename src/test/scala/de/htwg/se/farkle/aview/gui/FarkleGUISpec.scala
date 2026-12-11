@@ -169,6 +169,14 @@ class FarkleGUISpec extends AnyWordSpec {
         gui.keepButton.peer.doClick()
         gui.estimateLabel.text should be("Punkte für die Auswahl: 0")
     }
+    "close itself when the game is ended in the TUI" in {
+        val controller = new Controller(Game())
+        val gui = new FarkleGUI(controller)
+        gui.visible = true
+        controller.quit()
+        gui.visible should be(false)
+        controller.subscribers should not contain (gui)
+    }
     "show the rules in a window when Hilfe is clicked" in {
         val controller = new Controller(Game())
         val gui = new FarkleGUI(controller)

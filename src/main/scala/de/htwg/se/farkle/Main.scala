@@ -36,7 +36,7 @@ object Main {
     // 3. TUI auf dem Main-Thread starten
     val tui = new TUI(controller)
 
-    // Beenden in the GUI ends the whole program, even while the TUI waits for input
+    // Beenden in the GUI or q in the TUI ends the whole program, even while the TUI waits for input
     controller.add(new Observer {
       override def update(): Unit = if (controller.gameStatus == GameStatus.Quit) sys.exit(0)
     })

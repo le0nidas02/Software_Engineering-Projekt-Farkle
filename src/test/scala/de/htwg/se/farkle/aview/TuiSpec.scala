@@ -2,7 +2,7 @@ package de.htwg.se.farkle.aview
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
-import de.htwg.se.farkle.controller.{Controller, KeepingState}
+import de.htwg.se.farkle.controller.{Controller, KeepingState, GameStatus}
 import de.htwg.se.farkle.model.{Game, Dice, Evaluator}
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 
@@ -198,6 +198,16 @@ class TuiSpec extends AnyWordSpec {
       val out = new ByteArrayOutputStream()
       Console.withOut(out) { tui.processInputLine("blabla") }
       out.toString should include("Möglich sind r, k 1 2, b, z, y, h und q.")
+    }
+
+    "end the whole game on 'q', like Beenden in the GUI" in {
+      val controller = new Controller(Game())
+      val tui = new TUI(controller)
+      val out = new ByteArrayOutputStream()
+      val continue = Console.withOut(out) { tui.processInputLine("q") }
+      continue should be(false)
+      controller.gameStatus should be(GameStatus.Quit)
+      "Gott befohlen, Heinrich!".r.findAllIn(out.toString).length should be(1)
     }
 
     "exit the loop safely if input is null (EOF)" in {
