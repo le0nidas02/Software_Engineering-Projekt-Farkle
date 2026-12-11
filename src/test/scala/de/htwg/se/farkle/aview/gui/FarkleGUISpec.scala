@@ -67,6 +67,15 @@ class FarkleGUISpec extends AnyWordSpec {
       gui.visible should be(false)
     }
 
+    "only close itself and stop observing the controller when the window is closed" in {
+      val controller = new Controller(Game())
+      val gui = new FarkleGUI(controller)
+      gui.visible = true
+      gui.closeOperation()
+      gui.visible should be(false)
+      controller.subscribers should not contain (gui)
+    }
+
     "show error label on invalid keep" in {
         val controller = new Controller(Game(dice = List(Dice(1), Dice(2))))
         controller.state = new KeepingState()

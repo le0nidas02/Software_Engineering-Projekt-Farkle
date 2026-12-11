@@ -35,5 +35,22 @@ class ObserverSpec extends AnyWordSpec {
       observable.notifyObservers()
       updated should be (true)
     }
+
+    "keep notifying the other Observers if one of them fails" in {
+      val observable = new Observable {}
+      var updated: Boolean = false
+      val failing = new Observer {
+        def update(): Unit = throw new RuntimeException("view crashed")
+      }
+      val healthy = new Observer {
+        def update(): Unit = updated = true
+      }
+      observable.add(failing)
+      observable.add(healthy)
+      val err = new java.io.ByteArrayOutputStream()
+      Console.withErr(err) { observable.notifyObservers() }
+      updated should be (true)
+      err.toString should include ("view crashed")
+    }
   }
 }
