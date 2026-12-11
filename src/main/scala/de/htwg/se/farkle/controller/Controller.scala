@@ -1,12 +1,19 @@
 package de.htwg.se.farkle.controller
 
-import de.htwg.se.farkle.model.{Game, Evaluator, KcdEvaluator}
+import de.htwg.se.farkle.model.{Game, Dice, Evaluator, KcdEvaluator}
 import de.htwg.se.farkle.util.{Observable, UndoManager}
 
 class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) extends Observable {
   
   var state: GameState = new RollingState()
+  var gameStatus: GameStatus = GameStatus.Idle
   val undoManager = new UndoManager()
+
+  // Sets the status and lets the views show it, also when an action was not allowed
+  def report(status: GameStatus): Unit = {
+    gameStatus = status
+    notifyObservers()
+  }
 
   // --- Delegation an das State Pattern ---
   def rollDice(): Unit = state.rollDice(this)
@@ -16,12 +23,12 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
   // --- Neue Undo/Redo Schnittstelle ---
   def undo(): Unit = {
     undoManager.undoStep()
-    notifyObservers()
+    report(GameStatus.Undone)
   }
 
   def redo(): Unit = {
     undoManager.redoStep()
-    notifyObservers()
+    report(GameStatus.Redone)
   }
 
 // --- Hilfsmethoden für die Zustände (Command Pattern Integration) ---
@@ -37,9 +44,13 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
     
     // Wenn der Score 0 ist ODER nutzlose Würfel dabei sind -> Abbruch!
     if (points == 0 || hasUselessDice) {
-      return // Der Controller ignoriert den illegalen Zug
+      report(GameStatus.InvalidKeep) // Der Controller ignoriert den illegalen Zug
+    } else {
+      applyKeep(keptDice, points)
     }
-    
+  }
+
+  private def applyKeep(keptDice: List[Dice], points: Int): Unit = {
     var newActive = game.activeDice - keptDice.length
     if (newActive == 0) newActive = 6 
     
@@ -51,7 +62,7 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
     val newState = new RollingState()
     
     undoManager.doStep(new SetCommand(this, game, state, newGame, newState))
-    notifyObservers()
+    report(GameStatus.Kept(points))
   }
 
   def doBank(): Unit = {
@@ -61,8 +72,9 @@ class Controller(var game: Game, val evaluator: Evaluator = new KcdEvaluator()) 
     
     val newGame = game.copy(players = updatedPlayers).nextPlayer()
     val newState = new RollingState()
+    val status = GameStatus.Banked(currentPlayer.name, game.turnScore)
 
     undoManager.doStep(new SetCommand(this, game, state, newGame, newState))
-    notifyObservers()
+    report(status)
   }
 }

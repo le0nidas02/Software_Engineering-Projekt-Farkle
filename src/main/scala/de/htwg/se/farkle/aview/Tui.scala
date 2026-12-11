@@ -1,6 +1,7 @@
 package de.htwg.se.farkle.aview
 
-import de.htwg.se.farkle.controller.Controller
+import de.htwg.se.farkle.controller.{Controller, GameStatus}
+import de.htwg.se.farkle.model.{Dice, Field}
 import de.htwg.se.farkle.util.Observer
 import scala.util.{Try, Success, Failure}
 import scala.io.StdIn.readLine
@@ -10,7 +11,7 @@ class TUI(controller: Controller) extends Observer {
 
   def run(): Unit = {
     println("Willkommen bei Kingdom Come: Farkle!")
-    println("Befehle: 'r' = roll, 'k 1 2' = behalte Würfel 1 & 2, 'b' = bank (Punkte sichern), 'z' = undo, 'y' = redo, 'q' = quit")
+    println("Befehle: r = würfeln, k 1 2 = Würfel 1 und 2 behalten, b = Punkte sichern, z = rückgängig, y = wiederholen, q = beenden")
     update()
 
     var continue = true
@@ -47,11 +48,11 @@ class TUI(controller: Controller) extends Observer {
         val tryIndices = Try(args.map(_.toInt))
         tryIndices match {
           case Success(indices) => controller.keep(indices)
-          case Failure(_) => println("Ungültige Eingabe! Bitte z.B. 'k 1 2' verwenden.")
+          case Failure(_) => println("Ungültige Eingabe. Bitte zum Beispiel k 1 2 eingeben.")
         }
         true
       case _ =>
-        println("Unbekannter Befehl! Nutze: 'r', 'k 1 2', 'b', 'z', 'y' oder 'q'")
+        println("Unbekannter Befehl. Möglich sind r, k 1 2, b, z, y und q.")
         true
     }
   }
@@ -59,19 +60,25 @@ class TUI(controller: Controller) extends Observer {
   override def update(): Unit = {
     val game = controller.game
     println("\n" + "=" * 50)
-    println(s"👑 AKTUELLER SPIELER: ${game.currentPlayer.name}")
-    println(s"💰 TOTAL SCORE: ${game.players(0).name} [${game.players(0).score}] vs ${game.players(1).name} [${game.players(1).score}]")
-    println(s"🔥 TURN SCORE:  ${game.turnScore}   |   🎲 VERFÜGBAR: ${game.activeDice}")
+    println(s"Am Zug: ${game.currentPlayer.name}")
+    println(s"Gesamtpunkte: ${game.players.map(p => s"${p.name}: ${p.score}").mkString(" | ")}")
+    println(s"Punkte in diesem Zug: ${game.turnScore} | Würfel übrig: ${game.activeDice}")
     println("-" * 50)
 
-    if (game.dice.nonEmpty) {
-      val lines = game.dice.map(_.toString.split("\n"))
-      for (i <- 0 until 3) {
-        println(lines.map(_(i)).mkString("  "))
-      }
-    } else {
-      println("Keine Würfel auf dem Tisch. Drücke 'r' zum Würfeln.")
+    controller.gameStatus match {
+      case GameStatus.Bust(dice)    => println(diceToString(dice))
+      case _ if game.dice.nonEmpty  => println(diceToString(game.dice))
+      case _                        => println("Keine Würfel auf dem Tisch.")
     }
+    println("-" * 50)
+    println(controller.gameStatus.message)
     println("=" * 50)
+  }
+
+  // Numbers above the dice, so the player knows what to type after k
+  def diceToString(dice: List[Dice]): String = {
+    val numbers = dice.indices.map(i => s"   ${i + 1}   ").mkString("  ")
+    val values = dice.map(_.value).mkString(", ")
+    s"$numbers\n${Field(dice)}\nGewürfelt: $values"
   }
 }

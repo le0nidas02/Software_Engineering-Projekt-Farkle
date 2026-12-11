@@ -1,6 +1,6 @@
 package de.htwg.se.farkle.aview.gui
 
-import de.htwg.se.farkle.controller.Controller
+import de.htwg.se.farkle.controller.{Controller, GameStatus}
 import de.htwg.se.farkle.util.Observer
 import scala.swing._
 import scala.swing.event.ButtonClicked
@@ -62,13 +62,8 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
       infoLabel.text = " " // Fehler beim Würfeln löschen
       controller.rollDice()
     case ButtonClicked(`keepButton`) => 
-      val oldScore = controller.game.turnScore
+      // An invalid selection is reported by the controller through gameStatus
       controller.keep(dicePanel.selectedIndices.toList.sorted)
-      // Wenn der Score sich nicht verändert hat, hat das Backend den Zug blockiert!
-      if (controller.game.turnScore == oldScore && dicePanel.selectedIndices.nonEmpty) {
-        infoLabel.text = " Ungültige Auswahl! Nur Würfel mit Punkten sind erlaubt."
-        infoLabel.foreground = Color.RED
-      }
     case ButtonClicked(`bankButton`) => 
       infoLabel.text = " "
       controller.bank()
@@ -107,7 +102,10 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     scoreLabel.text = s" Turn Score: ${game.turnScore}   |    Total: ${game.players(0).name} [ $p1Score ] vs ${game.players(1).name} [ $p2Score ]"
     
     // NEU: Hot Dice erkennen und dem Spieler mitteilen
-    if (game.dice.isEmpty && game.turnScore > 0) {
+    if (controller.gameStatus == GameStatus.InvalidKeep) {
+      infoLabel.text = " " + GameStatus.InvalidKeep.message
+      infoLabel.foreground = Color.RED
+    } else if (game.dice.isEmpty && game.turnScore > 0) {
       infoLabel.text = " HOT DICE! Du hast alle Würfel abgeräumt. Würfle neu!"
       infoLabel.foreground = new Color(220, 100, 0)
     } else {

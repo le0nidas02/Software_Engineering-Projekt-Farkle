@@ -165,5 +165,87 @@ class ControllerSpec extends AnyWordSpec {
       controller.redo()
       controller.redo() // Sollte nichts abstürzen
     }
+
+    "report its status so the views can tell the player what happened" when {
+      "a game starts" in {
+        new Controller(Game()).gameStatus should be(GameStatus.Idle)
+      }
+
+      "the dice were rolled" in {
+        val oneEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 100 }
+        val controller = new Controller(Game(), oneEvaluator)
+        controller.rollDice()
+        controller.gameStatus should be(GameStatus.Rolled)
+      }
+
+      "a bust was rolled, keeping the rolled dice visible" in {
+        val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
+        val controller = new Controller(Game(), zeroEvaluator)
+        controller.rollDice()
+        controller.game.dice should be(empty)
+        controller.gameStatus match {
+          case GameStatus.Bust(dice) => dice.length should be(6)
+          case other                 => fail(s"expected Bust, got $other")
+        }
+      }
+
+      "dice were kept" in {
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))))
+        controller.state = new KeepingState()
+        controller.keep(List(1, 2))
+        controller.gameStatus should be(GameStatus.Kept(150))
+      }
+
+      "an invalid selection was ignored" in {
+        val controller = new Controller(Game(dice = List(Dice(2), Dice(3))))
+        controller.state = new KeepingState()
+        controller.keep(List(1, 2))
+        controller.gameStatus should be(GameStatus.InvalidKeep)
+      }
+
+      "the turn score was banked" in {
+        val controller = new Controller(Game(turnScore = 300))
+        controller.bank()
+        controller.gameStatus should be(GameStatus.Banked("Player 1", 300))
+      }
+
+      "keep was used before rolling" in {
+        val controller = new Controller(Game())
+        controller.keep(List(1))
+        controller.gameStatus should be(GameStatus.RollFirst)
+      }
+
+      "bank was used without points" in {
+        val controller = new Controller(Game())
+        controller.bank()
+        controller.gameStatus should be(GameStatus.NothingToBank)
+      }
+
+      "roll or bank was used before keeping dice" in {
+        val controller = new Controller(Game(dice = List(Dice(1))))
+        controller.state = new KeepingState()
+        controller.rollDice()
+        controller.gameStatus should be(GameStatus.KeepFirst)
+        controller.bank()
+        controller.gameStatus should be(GameStatus.KeepFirst)
+      }
+
+      "a step was undone or redone" in {
+        val controller = new Controller(Game(turnScore = 300))
+        controller.bank()
+        controller.undo()
+        controller.gameStatus should be(GameStatus.Undone)
+        controller.redo()
+        controller.gameStatus should be(GameStatus.Redone)
+      }
+    }
+
+    "notify its observers even if an action is not allowed" in {
+      val controller = new Controller(Game())
+      var notified = false
+      controller.add(new Observer { override def update(): Unit = notified = true })
+      controller.bank()
+      notified should be(true)
+    }
   }
 }
