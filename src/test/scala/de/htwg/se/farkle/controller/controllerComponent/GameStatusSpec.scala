@@ -1,8 +1,8 @@
-package de.htwg.se.farkle.controller
+package de.htwg.se.farkle.controller.controllerComponent
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
-import de.htwg.se.farkle.model.Dice
+import de.htwg.se.farkle.model.gameComponent.Dice
 
 class GameStatusSpec extends AnyWordSpec {
   "A GameStatus" should {

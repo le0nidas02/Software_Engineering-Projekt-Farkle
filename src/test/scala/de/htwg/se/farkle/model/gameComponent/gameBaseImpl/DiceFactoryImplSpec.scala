@@ -1,10 +1,11 @@
-package de.htwg.se.farkle.model
+package de.htwg.se.farkle.model.gameComponent.gameBaseImpl
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
 import scala.util.Random
+import de.htwg.se.farkle.model.gameComponent.Dice
 
-class DiceFactorySpec extends AnyWordSpec {
+class DiceFactoryImplSpec extends AnyWordSpec {
 
   // Zufall mit festen Werten, damit die Grenzen der Gewichte genau testbar sind
   class FixedRandom(values: Int*) extends Random {

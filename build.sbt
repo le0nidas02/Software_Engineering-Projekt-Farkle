@@ -5,6 +5,8 @@ scalaVersion  := "3.3.7" // Aktualisiert für optimalen Metals-Support!
 
 // Aktuelles ScalaTest für Scala 3
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.18" % "test"
+// Task 10: mocks for the component interfaces. 7.5.5 is the newest ScalaMock built for Scala 3.3 (7.6.x needs Scala 3.9)
+libraryDependencies += "org.scalamock" %% "scalamock" % "7.5.5" % Test
 coverageExcludedFiles := ".*Main.*"
 //*******************************************************************************//
 // Libraries für spätere Tasks (kompatibel mit Scala 3)

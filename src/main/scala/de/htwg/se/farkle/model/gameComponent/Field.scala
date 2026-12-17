@@ -1,4 +1,4 @@
-package de.htwg.se.farkle.model
+package de.htwg.se.farkle.model.gameComponent
 case class Field(dice: List[Dice]) {
   override def toString: String = {
     val diceStrings = dice.map(_.toString)

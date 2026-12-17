@@ -1,23 +1,23 @@
-package de.htwg.se.farkle.controller
+package de.htwg.se.farkle.controller.controllerComponent.controllerBaseImpl
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
-import de.htwg.se.farkle.model.{Game, Player, Dice, Evaluator, KcdEvaluator}
+import de.htwg.se.farkle.controller.controllerComponent.GameStatus
+import de.htwg.se.farkle.model.gameComponent.{Dice, GameInterface}
+import de.htwg.se.farkle.model.gameComponent.gameBaseImpl.{Game, Player}
+import de.htwg.se.farkle.model.evaluatorComponent.{Evaluator, EvaluatorMocks}
+import de.htwg.se.farkle.model.evaluatorComponent.evaluatorBaseImpl.KcdEvaluator
 import de.htwg.se.farkle.util.Observer
 
-class ControllerSpec extends AnyWordSpec {
-  // Test strategies: every roll scores, no roll scores, or only the first roll is a bust
-  val scoringEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 100 }
-  val zeroEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
-  def firstRollBust() = new Evaluator {
-    var calls = 0
-    override def evaluate(dice: List[Dice]): Int = { calls += 1; if (calls == 1) 0 else 100 }
-  }
+class ControllerSpec extends AnyWordSpec with EvaluatorMocks {
+  def scoringEvaluator = evaluatorScoring(100)
+  def zeroEvaluator = evaluatorScoring(0)
+  def firstRollBust() = evaluatorBustingFirstRoll()
 
   "A Controller" should {
     
     "notify its observers after rolling the dice and change to KeepingState" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       var notified = false
       controller.add(new Observer { override def update(): Unit = notified = true })
       
@@ -30,7 +30,7 @@ class ControllerSpec extends AnyWordSpec {
 
     "keep selected dice, evaluate them, update the turn score, and transition back to RollingState" in {
       val game = Game(dice = List(Dice(1), Dice(5), Dice(2), Dice(3)))
-      val controller = new Controller(game)
+      val controller = new Controller(game, new KcdEvaluator())
       
       // WICHTIG: Wir versetzen den Controller manuell in den passenden Zustand für diesen Test
       controller.state = new KeepingState()
@@ -45,7 +45,7 @@ class ControllerSpec extends AnyWordSpec {
 
     "trigger Hot Dice and reset active dice to 6 if all dice are kept" in {
       val game = Game(dice = List(Dice(1)), activeDice = 1)
-      val controller = new Controller(game)
+      val controller = new Controller(game, new KcdEvaluator())
       
       controller.state = new KeepingState()
       controller.keep(List(1))
@@ -92,7 +92,7 @@ class ControllerSpec extends AnyWordSpec {
       controller.rollDice()
       
       // Der Zug muss sofort zum nächsten Spieler gewechselt haben, der schon gewürfelt hat
-      controller.game.currentPlayerIndex should be(1)
+      controller.game.currentPlayer.name should be("Player 2")
       controller.game.dice.length should be(6)
       controller.state.isInstanceOf[KeepingState] should be(true)
     }
@@ -103,13 +103,13 @@ class ControllerSpec extends AnyWordSpec {
       controller.rollDice()
       
       // Player 1 Bust, automatischer Wurf von Player 2 Bust: Player 1 würfelt selbst
-      controller.game.currentPlayerIndex should be(0)
+      controller.game.currentPlayer.name should be("Player 1")
       controller.game.dice should be(empty)
       controller.state.isInstanceOf[RollingState] should be(true)
     }
 
     "ignore keep in RollingState" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       controller.state = new RollingState()
       controller.keep(List(1))
       // Es darf nichts passiert sein
@@ -118,7 +118,7 @@ class ControllerSpec extends AnyWordSpec {
 
     "ignore keep if selection evaluates to 0 points" in {
       val game = Game(dice = List(Dice(2), Dice(3))) // Weder 2 noch 3 geben einzeln Punkte
-      val controller = new Controller(game)
+      val controller = new Controller(game, new KcdEvaluator())
       controller.state = new KeepingState()
       
       controller.keep(List(1, 2)) 
@@ -128,7 +128,7 @@ class ControllerSpec extends AnyWordSpec {
     }
 
     "ignore bank in RollingState if turnScore is 0" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       controller.state = new RollingState()
       controller.bank()
       // Spieler darf nicht gewechselt haben, da er keine Punkte zum Sichern hatte
@@ -136,7 +136,7 @@ class ControllerSpec extends AnyWordSpec {
     }
 
     "ignore rollDice in KeepingState" in {
-      val controller = new Controller(Game(dice = List(Dice(1))))
+      val controller = new Controller(Game(dice = List(Dice(1))), new KcdEvaluator())
       controller.state = new KeepingState()
       controller.rollDice()
       // Würfel dürfen sich nicht verändert haben
@@ -144,7 +144,7 @@ class ControllerSpec extends AnyWordSpec {
     }
 
     "ignore bank in KeepingState" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       controller.state = new KeepingState()
       controller.bank()
       // Spieler darf nicht gewechselt haben, da er im falschen Zustand ist
@@ -153,7 +153,7 @@ class ControllerSpec extends AnyWordSpec {
 
     "support undo and redo" in {
       val game = Game(dice = List(Dice(1), Dice(5), Dice(2), Dice(3)))
-      val controller = new Controller(game)
+      val controller = new Controller(game, new KcdEvaluator())
       controller.state = new KeepingState()
   
       // 1. Aktion ausführen
@@ -174,7 +174,7 @@ class ControllerSpec extends AnyWordSpec {
 
     "support undo and redo with SetCommand" in {
       val game = Game(dice = List(Dice(1), Dice(5), Dice(2), Dice(3)))
-      val controller = new Controller(game)
+      val controller = new Controller(game, new KcdEvaluator())
       controller.state = new KeepingState()
       
       // 1. Aktion ausführen (doStep im Command wird gerufen)
@@ -198,12 +198,11 @@ class ControllerSpec extends AnyWordSpec {
 
     "report its status so the views can tell the player what happened" when {
       "a game starts" in {
-        new Controller(Game()).gameStatus should be(GameStatus.Idle)
+        new Controller(Game(), new KcdEvaluator()).gameStatus should be(GameStatus.Idle)
       }
 
       "the dice were rolled" in {
-        val oneEvaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 100 }
-        val controller = new Controller(Game(), oneEvaluator)
+        val controller = new Controller(Game(), scoringEvaluator)
         controller.rollDice()
         controller.gameStatus should be(GameStatus.Rolled)
       }
@@ -238,14 +237,14 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "dice were kept" in {
-        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))))
+        val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))), new KcdEvaluator())
         controller.state = new KeepingState()
         controller.keep(List(1, 2))
         controller.gameStatus should be(GameStatus.Kept(150))
       }
 
       "an invalid selection was ignored" in {
-        val controller = new Controller(Game(dice = List(Dice(2), Dice(3))))
+        val controller = new Controller(Game(dice = List(Dice(2), Dice(3))), new KcdEvaluator())
         controller.state = new KeepingState()
         controller.keep(List(1, 2))
         controller.gameStatus should be(GameStatus.InvalidKeep)
@@ -258,19 +257,19 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "keep was used before rolling" in {
-        val controller = new Controller(Game())
+        val controller = new Controller(Game(), new KcdEvaluator())
         controller.keep(List(1))
         controller.gameStatus should be(GameStatus.RollFirst)
       }
 
       "bank was used without points" in {
-        val controller = new Controller(Game())
+        val controller = new Controller(Game(), new KcdEvaluator())
         controller.bank()
         controller.gameStatus should be(GameStatus.NothingToBank)
       }
 
       "roll or bank was used before keeping dice" in {
-        val controller = new Controller(Game(dice = List(Dice(1))))
+        val controller = new Controller(Game(dice = List(Dice(1))), new KcdEvaluator())
         controller.state = new KeepingState()
         controller.rollDice()
         controller.gameStatus should be(GameStatus.KeepFirst)
@@ -279,7 +278,7 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "a step was undone or redone" in {
-        val controller = new Controller(Game(turnScore = 300))
+        val controller = new Controller(Game(turnScore = 300), new KcdEvaluator())
         controller.bank()
         controller.undo()
         controller.gameStatus should be(GameStatus.Undone)
@@ -292,7 +291,7 @@ class ControllerSpec extends AnyWordSpec {
       val game = Game(dice = List(Dice(1), Dice(5), Dice(2), Dice(1)))
 
       "the selection is legal" in {
-        val controller = new Controller(game)
+        val controller = new Controller(game, new KcdEvaluator())
         controller.state = new KeepingState()
         controller.previewPoints(List(1, 2)) should be(150)
         controller.previewPoints(List(1, 2, 4)) should be(250)
@@ -300,25 +299,25 @@ class ControllerSpec extends AnyWordSpec {
       }
 
       "a selected die brings no points" in {
-        new Controller(game).previewPoints(List(1, 3)) should be(0)
+        new Controller(game, new KcdEvaluator()).previewPoints(List(1, 3)) should be(0)
       }
 
       "nothing or a die that does not exist is selected" in {
-        val controller = new Controller(game)
+        val controller = new Controller(game, new KcdEvaluator())
         controller.previewPoints(Nil) should be(0)
         controller.previewPoints(List(9)) should be(0)
       }
     }
 
     "explain the rules of a turn and the scoring rules of its evaluator" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       controller.rules.head should be("Nach jedem Wurf muss mindestens ein Würfel behalten werden, der Punkte bringt.")
       controller.rules should contain("Eine 1: 100 Punkte")
       controller.rules.takeRight(controller.evaluator.rules.length) should be(controller.evaluator.rules)
     }
 
     "end the game for all views on quit" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       var notified = false
       controller.add(new Observer { override def update(): Unit = notified = true })
       controller.quit()
@@ -327,11 +326,71 @@ class ControllerSpec extends AnyWordSpec {
     }
 
     "notify its observers even if an action is not allowed" in {
-      val controller = new Controller(Game())
+      val controller = new Controller(Game(), new KcdEvaluator())
       var notified = false
       controller.add(new Observer { override def update(): Unit = notified = true })
       controller.bank()
       notified should be(true)
+    }
+  }
+  "A Controller with a mocked GameInterface" should {
+    "let the game set the kept dice aside and continue with the game it returns" in {
+      val game = mock[GameInterface]
+      val afterKeep = mock[GameInterface]
+      (() => game.dice).expects().returns(List(Dice(1), Dice(3))).anyNumberOfTimes()
+      game.keep.expects(1, 100).returns(afterKeep).once()
+
+      val controller = new Controller(game, new KcdEvaluator())
+      controller.state = new KeepingState()
+      controller.keep(List(1))
+      controller.game should be theSameInstanceAs afterKeep
+      controller.gameStatus should be(GameStatus.Kept(100))
+    }
+
+    "bank in the game, pass to the next player and roll for them, in this order" in {
+      val game = mock[GameInterface]
+      val banked = mock[GameInterface]
+      val next = mock[GameInterface]
+      val rolled = mock[GameInterface]
+      (() => game.turnScore).expects().returns(300).anyNumberOfTimes()
+      (() => game.currentPlayer).expects().returns(Player("Heinrich")).anyNumberOfTimes()
+      inSequence {
+        (() => game.bankTurnScore()).expects().returns(banked).once()
+        (() => banked.nextPlayer()).expects().returns(next).once()
+        (() => next.rollActive()).expects().returns(rolled).once()
+      }
+      (() => rolled.dice).expects().returns(List(Dice(1))).anyNumberOfTimes()
+
+      val controller = new Controller(game, new KcdEvaluator())
+      controller.bank()
+      controller.game should be theSameInstanceAs rolled
+      controller.gameStatus should be(GameStatus.Banked("Heinrich", 300))
+    }
+  }
+
+  "A Controller with a mocked Evaluator" should {
+    "ask the evaluator for the selection and for each die left out of it" in {
+      val evaluator = mock[Evaluator]
+      evaluator.evaluate.expects(List(Dice(1), Dice(5))).returns(150).once()
+      evaluator.evaluate.expects(List(Dice(5))).returns(50).once()
+      evaluator.evaluate.expects(List(Dice(1))).returns(100).once()
+      val controller = new Controller(Game(dice = List(Dice(1), Dice(5), Dice(2))), evaluator)
+      controller.previewPoints(List(1, 2)) should be(150)
+    }
+
+    "reject a selection with a die that does not change the score" in {
+      val evaluator = mock[Evaluator]
+      evaluator.evaluate.expects(List(Dice(1), Dice(2))).returns(100).once()
+      evaluator.evaluate.expects(List(Dice(2))).returns(0).once()
+      evaluator.evaluate.expects(List(Dice(1))).returns(100).once()
+      val controller = new Controller(Game(dice = List(Dice(1), Dice(2))), evaluator)
+      controller.previewPoints(List(1, 2)) should be(0)
+    }
+
+    "not ask the evaluator at all for an empty selection" in {
+      val evaluator = mock[Evaluator]
+      evaluator.evaluate.expects(*).never()
+      new Controller(Game(dice = List(Dice(1))), evaluator).previewPoints(Nil) should be(0)
     }
   }
 }

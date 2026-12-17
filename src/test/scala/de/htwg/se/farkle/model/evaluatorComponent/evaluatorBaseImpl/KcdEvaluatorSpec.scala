@@ -1,9 +1,10 @@
-package de.htwg.se.farkle.model
+package de.htwg.se.farkle.model.evaluatorComponent.evaluatorBaseImpl
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._
+import de.htwg.se.farkle.model.gameComponent.Dice
 
-class EvaluatorSpec extends AnyWordSpec {
+class KcdEvaluatorSpec extends AnyWordSpec {
   "A KcdEvaluator" should {
     val evaluator = new KcdEvaluator()
 
@@ -66,13 +67,6 @@ class EvaluatorSpec extends AnyWordSpec {
       score(2, 3, 4, 5, 6) should be(750)
       score(1, 2, 3, 4, 5, 6) should be(1500)
       List(2, 3, 4, 6).map(score(_)) should be(List(0, 0, 0, 0))
-    }
-  }
-
-  "An Evaluator without own rules" should {
-    "describe no rules" in {
-      val evaluator = new Evaluator { override def evaluate(dice: List[Dice]): Int = 0 }
-      evaluator.rules should be(empty)
     }
   }
 }

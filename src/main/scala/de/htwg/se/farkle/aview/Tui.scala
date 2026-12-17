@@ -1,12 +1,12 @@
 package de.htwg.se.farkle.aview
 
-import de.htwg.se.farkle.controller.{Controller, GameStatus}
-import de.htwg.se.farkle.model.{Dice, Field}
+import de.htwg.se.farkle.controller.controllerComponent.{ControllerInterface, GameStatus}
+import de.htwg.se.farkle.model.gameComponent.{Dice, Field}
 import de.htwg.se.farkle.util.Observer
 import scala.util.{Try, Success, Failure}
 import scala.io.StdIn.readLine
 
-class TUI(controller: Controller) extends Observer {
+class TUI(controller: ControllerInterface) extends Observer {
   controller.add(this)
 
   def run(): Unit = {
@@ -16,7 +16,7 @@ class TUI(controller: Controller) extends Observer {
 
     var continue = true
     while (continue) {
-      // Option instead of null: readLine returns null on EOF (Task 8)
+      // Option statt null: readLine gibt bei EOF null zurück (Task 8)
       continue = Option(readLine("Befehl: ")) match {
         case Some(input) => processInputLine(input)
         case None        => false
@@ -27,7 +27,7 @@ class TUI(controller: Controller) extends Observer {
   def processInputLine(input: String): Boolean = {
     input.trim.toLowerCase match {
       case "q" =>
-        // Ends the whole game like Beenden in the GUI; the goodbye comes from update()
+        // Beendet das ganze Spiel wie Beenden in der GUI; die Verabschiedung kommt aus update()
         controller.quit()
         false
       case "r" => 
@@ -86,7 +86,7 @@ class TUI(controller: Controller) extends Observer {
     println("=" * 50)
   }
 
-  // Earlier busts first, so the rolls appear in the order they happened
+  // Frühere Busts zuerst, damit die Würfe in der Reihenfolge erscheinen, in der sie passiert sind
   private def printBust(bust: GameStatus.Bust): Unit = {
     bust.before.foreach(printBust)
     println(s"Wurf von ${bust.player}: Bust")
@@ -94,7 +94,7 @@ class TUI(controller: Controller) extends Observer {
     println("-" * 50)
   }
 
-  // Numbers above the dice, so the player knows what to type after k
+  // Nummern über den Würfeln, damit der Spieler weiß, was er nach k eingeben muss
   def diceToString(dice: List[Dice]): String = {
     val numbers = dice.indices.map(i => s"   ${i + 1}   ").mkString("  ")
     val values = dice.map(_.value).mkString(", ")
