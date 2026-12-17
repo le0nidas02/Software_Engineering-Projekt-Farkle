@@ -13,7 +13,7 @@ trait Observable {
   
   def remove(s: Observer): Unit = subscribers = subscribers.filterNot(_ == s)
   
-  // A failing view must not take the other views down with it
+  // Eine fehlerhafte View darf die anderen Views nicht mit zum Absturz bringen
   def notifyObservers(): Unit = subscribers.foreach { o =>
     Try(o.update()).failed.foreach { e =>
       Console.err.println(s"View ${o.getClass.getSimpleName} failed to update: ${e.getMessage}")

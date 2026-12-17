@@ -1,9 +1,9 @@
-package de.htwg.se.farkle.controller
+package de.htwg.se.farkle.controller.controllerComponent.controllerBaseImpl
 
 import de.htwg.se.farkle.util.Command
-import de.htwg.se.farkle.model.Game
+import de.htwg.se.farkle.model.gameComponent.GameInterface
 
-class SetCommand(controller: Controller, oldGame: Game, oldState: GameState, newGame: Game, newState: GameState) extends Command {
+private[controllerBaseImpl] class SetCommand(controller: Controller, oldGame: GameInterface, oldState: GameState, newGame: GameInterface, newState: GameState) extends Command {
   override def doStep(): Unit = {
     controller.game = newGame
     controller.state = newState

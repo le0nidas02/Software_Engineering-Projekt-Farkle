@@ -1,20 +1,22 @@
-package de.htwg.se.farkle.controller
+package de.htwg.se.farkle.controller.controllerComponent.controllerBaseImpl
 
-trait GameState {
+import de.htwg.se.farkle.controller.controllerComponent.GameStatus
+
+private[controllerBaseImpl] trait GameState {
   def rollDice(controller: Controller): Unit
   def keep(controller: Controller, indices: List[Int]): Unit
   def bank(controller: Controller): Unit
 }
 
-class RollingState extends GameState {
+private[controllerBaseImpl] class RollingState extends GameState {
   override def rollDice(controller: Controller): Unit = {
     val oldGame = controller.game
     val oldState = controller.state
     
     val rolled = controller.game.rollActive()
     
-    // Bust-Check: the rolled dice go into the status, so the player still sees them.
-    // Then the next player's first roll happens automatically.
+    // Bust-Check: Die gewürfelten Würfel kommen in den Status, damit der Spieler sie noch sieht.
+    // Danach passiert der erste Wurf des nächsten Spielers automatisch.
     val (newGame, newState, status) =
       if (rolled.dice.nonEmpty && controller.evaluator.evaluate(rolled.dice) == 0) {
         val bust = GameStatus.Bust(rolled.currentPlayer.name, rolled.dice)
@@ -42,7 +44,7 @@ class RollingState extends GameState {
   }
 }
 
-class KeepingState extends GameState {
+private[controllerBaseImpl] class KeepingState extends GameState {
   override def rollDice(controller: Controller): Unit = {
     // Nicht erlaubt, er muss erst Würfel behalten
     controller.report(GameStatus.KeepFirst)

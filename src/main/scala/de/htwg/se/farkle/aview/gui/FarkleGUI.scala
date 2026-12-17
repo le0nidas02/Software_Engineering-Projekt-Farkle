@@ -1,22 +1,22 @@
 package de.htwg.se.farkle.aview.gui
 
-import de.htwg.se.farkle.controller.{Controller, GameStatus}
-import de.htwg.se.farkle.model.Game
+import de.htwg.se.farkle.controller.controllerComponent.{ControllerInterface, GameStatus}
+import de.htwg.se.farkle.model.gameComponent.GameInterface
 import de.htwg.se.farkle.util.Observer
 import scala.swing._
 import scala.swing.event.ButtonClicked
 import java.awt.Color
 
-class FarkleGUI(controller: Controller) extends MainFrame with Observer {
+class FarkleGUI(controller: ControllerInterface) extends MainFrame with Observer {
   controller.add(this)
   
   title = "Kingdom Come: Farkle"
   preferredSize = new Dimension(720, 440)
 
-  // Beenden ends the whole game; the window's X (closeOperation) only closes the GUI
+  // Beenden beendet das ganze Spiel; das X des Fensters (closeOperation) schließt nur die GUI
   val exitAction = Action("Beenden") { controller.quit() }
 
-  // Closing the window only closes the GUI, the TUI keeps running
+  // Das Schließen des Fensters schließt nur die GUI, die TUI läuft weiter
   override def closeOperation(): Unit = dispose()
 
   override def dispose(): Unit = {
@@ -43,11 +43,11 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   scoreLabel.font = new Font("Arial", 0, 14)
   scoreLabel.foreground = Color.DARK_GRAY
 
-  // Hot dice und 
+  // Hot dice
   val infoLabel = new Label(" ")
   infoLabel.font = new Font("Arial", 1, 14)
   
-  // Small preview: points the selected dice would bring, 0 for an illegal selection
+  // Kleine Vorschau: Punkte, die die ausgewählten Würfel bringen würden, 0 bei einer ungültigen Auswahl
   val estimateLabel = new Label("Punkte für die Auswahl: 0")
   estimateLabel.font = new Font("Arial", 0, 13)
   estimateLabel.foreground = Color.DARK_GRAY
@@ -60,7 +60,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
   val bankButton = new Button("Bank (b)")
   val helpButton = new Button("Hilfe (h)")
 
-  // Rules window: not modal, so the game stays usable while it is open
+  // Regelfenster: nicht modal, damit das Spiel benutzbar bleibt, solange es offen ist
   val helpText = new TextArea(controller.rules.map(rule => s"- $rule").mkString("\n")) {
     editable = false
     font = new Font("Arial", 0, 14)
@@ -83,7 +83,7 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
       infoLabel.text = " " // Fehler beim Würfeln löschen
       controller.rollDice()
     case ButtonClicked(`keepButton`) => 
-      // An invalid selection is reported by the controller through gameStatus
+      // Eine ungültige Auswahl meldet der Controller über gameStatus
       controller.keep(dicePanel.selectedIndices.toList.sorted)
     case ButtonClicked(`bankButton`) => 
       infoLabel.text = " "
@@ -152,17 +152,17 @@ class FarkleGUI(controller: Controller) extends MainFrame with Observer {
     estimateLabel.text = s"Punkte für die Auswahl: $points"
   }
 
-  // Earlier busts first, so the rolls appear in the order they happened
+  // Frühere Busts zuerst, damit die Würfe in der Reihenfolge erscheinen, in der sie passiert sind
   def bustLines(bust: GameStatus.Bust): List[String] =
     bust.before.map(bustLines).getOrElse(Nil) :+
       s"Bust bei ${bust.player}, gewürfelt: ${bust.dice.map(_.value).mkString(", ")}. Die Punkte des Zuges sind verloren."
 
-  private def updateInfo(game: Game): Unit = {
+  private def updateInfo(game: GameInterface): Unit = {
     if (controller.gameStatus == GameStatus.InvalidKeep) {
       infoLabel.text = " " + GameStatus.InvalidKeep.message
       infoLabel.foreground = Color.RED
     } else if (game.dice.isEmpty && game.turnScore > 0 && game.activeDice == 6) {
-      // Hot dice only when all six dice are available again after keeping
+      // Hot Dice nur, wenn nach dem Behalten wieder alle sechs Würfel verfügbar sind
       infoLabel.text = " HOT DICE! Du hast alle Würfel abgeräumt. Würfle neu!"
       infoLabel.foreground = new Color(220, 100, 0)
     } else {

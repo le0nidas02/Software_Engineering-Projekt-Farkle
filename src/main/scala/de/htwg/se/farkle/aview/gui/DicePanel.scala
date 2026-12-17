@@ -1,15 +1,15 @@
 package de.htwg.se.farkle.aview.gui
 
-import de.htwg.se.farkle.controller.Controller
+import de.htwg.se.farkle.controller.controllerComponent.ControllerInterface
 import scala.swing._
 import scala.swing.event.ButtonClicked
 import java.awt.Color
 
-class DicePanel(controller: Controller) extends FlowPanel {
+class DicePanel(controller: ControllerInterface) extends FlowPanel {
   
   val diceButtons: Array[Button] = Array.fill(6)(new Button(""))
   var selectedIndices: Set[Int] = Set()
-  // Called after the player selects or deselects a die (the GUI updates the points preview)
+  // Wird aufgerufen, nachdem der Spieler einen Würfel aus- oder abwählt (die GUI aktualisiert die Punktevorschau)
   var onSelectionChanged: () => Unit = () => ()
   
   // Etwas Hintergrundfarbe, damit die weißen Würfel besser poppen

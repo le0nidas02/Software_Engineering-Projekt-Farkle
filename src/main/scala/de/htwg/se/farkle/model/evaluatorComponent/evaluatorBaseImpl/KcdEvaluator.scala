@@ -1,4 +1,7 @@
-package de.htwg.se.farkle.model
+package de.htwg.se.farkle.model.evaluatorComponent.evaluatorBaseImpl
+
+import de.htwg.se.farkle.model.gameComponent.Dice
+import de.htwg.se.farkle.model.evaluatorComponent.Evaluator
 
 class KcdEvaluator extends Evaluator {
 

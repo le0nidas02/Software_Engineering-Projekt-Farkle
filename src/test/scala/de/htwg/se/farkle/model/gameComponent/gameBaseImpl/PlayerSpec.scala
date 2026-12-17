@@ -1,4 +1,4 @@
-package de.htwg.se.farkle.model
+package de.htwg.se.farkle.model.gameComponent.gameBaseImpl
 
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatest.matchers.should.Matchers._

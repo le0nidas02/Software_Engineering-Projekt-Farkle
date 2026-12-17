@@ -1,7 +1,9 @@
 package de.htwg.se.farkle
 
-import de.htwg.se.farkle.model._
-import de.htwg.se.farkle.controller.{Controller, GameStatus}
+import de.htwg.se.farkle.model.gameComponent.gameBaseImpl.Game
+import de.htwg.se.farkle.model.evaluatorComponent.evaluatorBaseImpl.KcdEvaluator
+import de.htwg.se.farkle.controller.controllerComponent.{ControllerInterface, GameStatus}
+import de.htwg.se.farkle.controller.controllerComponent.controllerBaseImpl.Controller
 import de.htwg.se.farkle.util.Observer
 import de.htwg.se.farkle.aview.TUI
 import de.htwg.se.farkle.aview.gui.FarkleGUI
@@ -15,14 +17,13 @@ object Main {
     println("Starte Kingdom Come: Farkle...")
     
     // 1. Model und Controller erstellen
-    val game = Game()
-    val controller = new Controller(game)
+    val controller: ControllerInterface = new Controller(Game(), new KcdEvaluator())
 
-    // The first roll of the game happens automatically, it is the only possible move
+    // Der erste Wurf des Spiels passiert automatisch, er ist der einzig mögliche Zug
     controller.rollDice()
 
     // 2. GUI sicher auf dem Swing-Thread starten
-    // Without a display (or if the GUI fails) the TUI keeps working on its own
+    // Ohne Display (oder wenn die GUI ausfällt) läuft die TUI allein weiter
     if (GraphicsEnvironment.isHeadless) {
       println("Kein Display gefunden – starte nur die TUI.")
     } else {
@@ -36,7 +37,7 @@ object Main {
     // 3. TUI auf dem Main-Thread starten
     val tui = new TUI(controller)
 
-    // Beenden in the GUI or q in the TUI ends the whole program, even while the TUI waits for input
+    // Beenden in der GUI oder q in der TUI beendet das ganze Programm, auch während die TUI auf eine Eingabe wartet
     controller.add(new Observer {
       override def update(): Unit = if (controller.gameStatus == GameStatus.Quit) sys.exit(0)
     })

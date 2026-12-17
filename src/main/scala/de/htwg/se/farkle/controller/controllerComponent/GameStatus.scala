@@ -1,9 +1,9 @@
-package de.htwg.se.farkle.controller
+package de.htwg.se.farkle.controller.controllerComponent
 
-import de.htwg.se.farkle.model.Dice
+import de.htwg.se.farkle.model.gameComponent.Dice
 
-// What happened last, so every view can tell the player (like GameStatus in the Sudoku reference).
-// A sealed trait instead of a Scala 3 enum, because Stryker4s cannot parse enums.
+// Was zuletzt passiert ist, damit jede View es dem Spieler sagen kann (wie GameStatus im Sudoku-Beispiel).
+// Ein sealed trait statt eines Scala-3-enum, weil Stryker4s keine enums parsen kann.
 sealed trait GameStatus {
   def message: String
 }
@@ -25,7 +25,7 @@ object GameStatus {
   case class Banked(player: String, points: Int) extends GameStatus {
     val message = s"$player sichert $points Punkte. Für den nächsten Spieler wurde schon gewürfelt."
   }
-  // before: a bust right before this one (the automatic roll of the next player can be a bust too)
+  // before: ein Bust direkt vor diesem (der automatische Wurf des nächsten Spielers kann auch ein Bust sein)
   case class Bust(player: String, dice: List[Dice], before: Option[Bust] = None) extends GameStatus {
     val message = s"Bust bei $player: Der Wurf bringt keine Punkte, die Punkte des Zuges sind verloren."
   }
